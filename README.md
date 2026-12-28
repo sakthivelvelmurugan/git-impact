@@ -93,3 +93,11 @@ The scoring entry point is [CoChangeEngine.analyze](core/src/main/java/dev/gitim
 The `server` module provides a loopback Spring Boot API backed by PostgreSQL. It accepts only repositories below `GITIMPACT_IMPORT_ROOT`, imports bounded first-parent history transactionally, and exposes `/api/files`, `/api/commits`, and `/api/impact`. Start it with `docker compose up --build`, then run the Vite app from `web` with `npm ci && npm run dev`. The dashboard is intentionally advisory and uses the same `CoChangeEngine` contract as the CLI.
 
 The PR-only workflow in `.github/workflows/gitimpact-pr.yml` builds the CLI from the checked-out review branch, uses the base revision as its history cutoff, renders escaped text to the job summary, and continues on tool errors so recommendations never block a pull request.
+
+
+## Supporting docs
+
+- [Architecture and security decisions](docs/ARCHITECTURE.md)
+- [Troubleshooting](docs/TROUBLESHOOTING.md)
+- [Five-minute demo and release checks](docs/DEMO.md)
+- [90-second recruiter walkthrough and résumé bullets](docs/RECRUITER.md)
