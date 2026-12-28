@@ -14,7 +14,10 @@ import java.util.*;
 @Service
 public class SnapshotService {
  private final JdbcTemplate db; private final Path root; private final dev.gitimpact.core.CoChangeEngine engine=new dev.gitimpact.core.CoChangeEngine();
- public SnapshotService(JdbcTemplate db,@Value("${gitimpact.import-root:.}")String root){this.db=db;this.root=Path.of(root).toAbsolutePath().normalize();db.execute("create table if not exists gi_meta(id boolean primary key default true,repository text not null,revision text not null,imported_at timestamptz not null default now());create table if not exists gi_commits(id text primary key,committed_at timestamptz not null,subject text not null);create table if not exists gi_paths(commit_id text not null references gi_commits(id) on delete cascade,path text not null,primary key(commit_id,path));create table if not exists gi_files(path text primary key)");}
+ public SnapshotService(JdbcTemplate db,@Value("${gitimpact.import-root:.}")String root){this.db=db;this.root=Path.of(root).toAbsolutePath().normalize();db.execute("create table if not exists gi_meta(id boolean primary key default true,repository text not null,revision text not null,imported_at timestamptz not null default now())");
+  db.execute("create table if not exists gi_commits(id text primary key,committed_at timestamptz not null,subject text not null)");
+  db.execute("create table if not exists gi_paths(commit_id text not null references gi_commits(id) on delete cascade,path text not null,primary key(commit_id,path))");
+  db.execute("create table if not exists gi_files(path text primary key)")}
  @Transactional public ApiModels.ImportResponse importRepository(ApiModels.ImportRequest r)throws Exception{
   if(r==null||r.path()==null||r.path().isBlank())throw new IllegalArgumentException("path is required");
   Path p=PathGuard.resolve(root,Path.of(r.path()));
