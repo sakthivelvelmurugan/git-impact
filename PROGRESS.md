@@ -105,3 +105,10 @@ Resume/release checks: run mvn -B -ntp clean verify, docker compose up --build, 
 
 
 - Split PostgreSQL schema creation into four explicit JDBC statements and saved the fix at the current review head. This was a code-review hardening change; runtime verification remains blocked by unavailable Maven/Docker/PostgreSQL.
+
+
+### Cloud polish pass - December 29, 2026, 04:28 IST
+
+- Added visible dashboard loading states for file indexing, filtering, import, and impact analysis, with aria-busy/status messaging and a clear no-results state.
+- Added architecture/security decisions, troubleshooting guidance, a five-minute demo reference, and a 90-second recruiter walkthrough with three evidence-linked résumé bullets.
+- These changes were saved without claiming browser or TypeScript execution; Maven, Docker/PostgreSQL, and browser tooling remain unavailable in the environment.
