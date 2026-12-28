@@ -17,6 +17,7 @@ jobs:
       - name: Fetch PR objects without executing PR code
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
         run: |
           set -euo pipefail
           git fetch --no-tags "https://github.com/$HEAD_REPO.git" "+$HEAD_SHA:refs/remotes/origin/pr-head"
