@@ -1,0 +1,77 @@
+# GitImpact
+
+Check staged changes for files and tests worth another look. GitImpact counts how often two paths changed together and shows the commits behind each suggestion. A frequent pairing can be intentional or coincidental. Use the report to guide review.
+
+**Available now** — local Java CLI and shared scoring library. The dashboard, PR workflow and historical evaluation are planned in the [implementation plan](IMPLEMENTATION_PLAN.md). See [progress](PROGRESS.md) for the current checkpoint.
+
+## Run locally
+
+Use JDK 21, Maven 3.9 and Git. Run these commands from the GitImpact root in PowerShell. On macOS or Linux, use `mvn` in place of `mvn.cmd`. The first build downloads dependencies from Maven Central.
+
+```powershell
+mvn.cmd -B -ntp clean verify
+java -jar cli/target/gitimpact.jar check --help
+```
+
+`verify` runs unit tests, packages the executable JAR and exercises it in separate JVMs against temporary Git repositories. For a quick rebuild without the packaged integration tests, use `mvn.cmd package`.
+
+### Try the example
+
+```powershell
+$demo = java -cp cli/target/gitimpact.jar examples/CreateDemo.java
+git --no-optional-locks -C "$demo" status --short
+java -jar cli/target/gitimpact.jar check --repo "$demo"
+```
+
+The example creates a new temporary repository with six deterministic commits. Only `UserController.java` is staged. An edit to `UserService.java` is deliberately left unstaged. The report includes the following results.
+
+| Suggested path | Joint changes | Historical frequency |
+| --- | ---: | ---: |
+| `UserService.java` | 4 of 5 | 80% |
+| `UserControllerTest.java` | 3 of 5 | 60% |
+
+Each result includes up to three supporting commits, newest first. Inspect one and try staging the service in the example.
+
+```powershell
+git -C "$demo" show --stat d557d25b2f69
+git -C "$demo" add -- UserService.java
+java -jar cli/target/gitimpact.jar check --repo "$demo"
+```
+
+Only the test remains. Its strongest link is now to the service at 3/4 (75%). Run the example generator again to get a fresh checkout. It also accepts a new directory name as its only argument and refuses to reuse an existing directory.
+
+### Check your own project
+
+Stage the files you intend to commit in your existing working tree. Point GitImpact at a directory in that checkout.
+
+```powershell
+java -jar cli/target/gitimpact.jar check --repo "D:\path\to\your-project"
+```
+
+Omit `--repo` to search from the current directory upward. The JAR is self-contained and needs Java 21. Checks run locally without a database, server, API key or network access. GitImpact compares the on-disk index to HEAD. It does not stage files, modify working files, create commits or install hooks. Untracked files, intent-to-add placeholders and unstaged edits do not trigger suggestions.
+
+| Exit | Meaning |
+| --- | --- |
+| 0 | Check completed, including reports with suggestions, no history or no staged changes |
+| 1 | Repository read failure or unresolved index conflict |
+| 2 | Invalid arguments, missing directory or no usable working tree |
+
+## Reading the evidence
+
+For a staged input A, the score for B is the number of eligible commits touching both A and B divided by the number touching A. A change to A alone still counts in the denominator. The percentage describes observed history. It does not estimate the probability that you forgot B.
+
+- Walk up to 1,000 first-parent commits from HEAD. Skip roots, merges and commits touching more than 50 paths. The size check includes deleted and ignored paths.
+- Count added and modified paths once per commit. Treat renames as a new path. Ignore common output directories and dependency lockfiles listed in [PathRules](core/src/main/java/dev/gitimpact/core/PathRules.java).
+- Require at least two joint changes. Only suggest paths still present at HEAD. Suppress every staged path, including deletions. A deletion alone does not trigger recommendations.
+- Use the strongest link for each candidate. Sort by frequency, then joint count, then path in lexical order. Show up to five files. The likely-test label uses name and directory conventions and does not affect the score.
+- Evidence dates use UTC. Shallow checkouts, new files, merge-heavy workflows and renamed paths may have limited evidence. An empty report cannot establish that the change is complete.
+
+## Project layout
+
+| Module | Purpose |
+| --- | --- |
+| [core](core) | Immutable history and report records, filtering and directional scoring without runtime dependencies |
+| [git](git) | JGit readers for a revision, first-parent changes and the index |
+| [cli](cli) | Picocli command, text output and packaged integration tests |
+
+The scoring entry point is [CoChangeEngine.analyze](core/src/main/java/dev/gitimpact/core/CoChangeEngine.java). Supply a snapshot from [GitHistory.read](git/src/main/java/dev/gitimpact/git/GitHistory.java) and repository-relative paths using forward slashes. Callers can separately supply deleted paths for exclusion.

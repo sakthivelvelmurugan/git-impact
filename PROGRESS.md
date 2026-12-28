@@ -1,0 +1,75 @@
+# GitImpact progress tracker
+
+**Current checkpoint** — Gate A complete. The December 28 scope was verified after midnight on December 29, 2026 IST. The [quickstart](README.md) covers the packaged CLI and repeatable example.
+
+**Next action** — Continue on `gitimpact/mvp` in the private repository `sakthivelvelmurugan/git-impact`. The requested work windows are December 29, 30 and 31 from 1:32 AM to 6:32 AM IST. Start with gate B in the [implementation plan](IMPLEMENTATION_PLAN.md). Check the scheduler for activation and run status.
+
+**Starting state** — Gate A began in an empty local Git repository. Build outputs, the example checkout and the public benchmark checkout are ignored by Git. In a fresh workspace, build the CLI and regenerate the fixture using the [quickstart](README.md). The pinned public benchmark revision is recorded below.
+
+## Milestones
+
+| Date in 2026 | Gate | Budget including reserve | Status | Verification record |
+| --- | --- | --- | --- | --- |
+| Dec 28 | A · Shared engine and staged CLI | 8 h | Complete | Clean build, 25 tests passed, fixture and Gson checks passed |
+| Dec 29 | B · Import, history and dashboard | 8 h | Not started | Pending |
+| Dec 30 | C · Accessible review and advisory CI | 8 h | Not started | Pending |
+| Dec 31 | D · Benchmark, release checks and demo | 8 h | Not started | Pending |
+
+Mark a gate complete only after its acceptance checks in the plan pass. If blocked, record the missing dependency and continue independent work. Keep live GitHub verification separate from a local PR simulation.
+
+## Acceptance checklist
+
+### A · December 28
+
+- [x] Check Java 21, Maven and Git. Identify a permitted benchmark checkout and suitable revision.
+- [x] Save the repeatable fixture and verify the 4/5 and 3/5 results, minimum support, noise filters and stable ordering.
+- [x] Verify the packaged CLI against staged, unstaged, empty and invalid inputs. Confirm it leaves the working tree and index unchanged.
+- [x] Record passing test and package commands and the fixture revision.
+
+#### Gate A verification
+
+- Windows 11, JDK 21.0.8, Maven 3.9.11, Git 2.52.0.windows.1. No server or database was started.
+- `mvn.cmd -B -ntp clean verify` built `cli/target/gitimpact.jar`. All 25 tests passed with none skipped. The breakdown was 15 core, 6 Git, 1 CLI output and 3 packaged integration tests. See each module's `target/surefire-reports` and the CLI's `target/failsafe-reports` after a build.
+- `java -cp cli/target/gitimpact.jar examples/CreateDemo.java .gitimpact-local/demo` created the local demo at revision `7a03d6ef00a316e870d42a6caf102a190abb29f2`. The generator only accepts a new directory. Omit the directory to create a fresh temporary copy.
+- `java -jar cli/target/gitimpact.jar check --repo .gitimpact-local/demo` returned success. The staged controller yielded the service at 4/5 (80%) and the test at 3/5 (60%). In a separate test copy, staging the service left just the test at 3/4 (75%). The index bytes, working diff, staged diff and status matched before and after the check.
+- The first integration run detected a native `git diff` index refresh in the test setup. Isolating each command confirmed that the CLI left the bytes unchanged. The test now disables that refresh and captures index bytes immediately around the JAR.
+- Public [Gson checkout](https://github.com/google/gson/tree/e44a74aa314719656369f5f6773fe0d358f8a8cd) in `.gitimpact-local/gson`, revision `e44a74aa314719656369f5f6773fe0d358f8a8cd`. Of 1,000 first-parent entries, 895 had a single parent before noise filtering. A separate temporary copy with only `Gson.java` staged returned `GsonBuilder.java` at 19/56 and `GsonTest.java` at 16/56. Independent native Git counts matched. This checks co-change counts only. The chronological evaluation remains pending.
+
+### B · December 29
+
+- [ ] Verify Compose, PostgreSQL, Node.js and npm. Test import, refresh, restart, rollback on failure and directory restrictions.
+- [ ] Browse commits and changed paths. Confirm single-file and multi-file results match the CLI for the same snapshot.
+- [ ] Record API integration checks, frontend build and the browser walkthrough.
+
+### C · December 30
+
+- [ ] Check keyboard access, focus, contrast, narrow screens, empty states and recoverable errors.
+- [ ] Verify PR history cutoff, advisory exit status, tool errors, safe text rendering and read-only workflow permissions.
+- [ ] Save local summary evidence. Record the live Actions run link if authorized and available, otherwise mark it unverified.
+
+### D · December 31
+
+- [ ] Validate the chronological split and metric calculations on a known example. Include trials with no suggestions.
+- [ ] Run both methods twice on the same real history. Save reproducible results, sample sizes and limitations.
+- [ ] Verify setup instructions, automated checks and the five-minute demo. List remaining issues and release status.
+
+## Benchmark record
+
+Real-data evaluation is pending. The illustrative controller counts in the plan are fixture expectations only.
+
+| Method | Hit@5 | Recall@5 | Coverage |
+| --- | --- | --- | --- |
+| Co-change frequency | Pending | Pending | Pending |
+| Training history popularity | Pending | Pending | Pending |
+
+Add the repository identifier, revision, cutoff, split counts, excluded commits, number of trials, settings and report location before entering scores.
+
+## Resume log
+
+At each stopping point, update the active gate and next action above, then append a row. Include exact commands and observed outcomes or link to the saved evidence. Record outstanding local changes if there is no commit.
+
+| Checkpoint | Work saved | Verification and blockers | Resume from |
+| --- | --- | --- | --- |
+| Planning | Implementation plan and tracker | Empty repository confirmed | Gate A prerequisites |
+| A · Verified Dec 29 IST | Maven parent, core, git, cli, tests, demo generator, README, Git ignore and attributes files, plan and tracker | Clean verification passed. All project changes are local and uncommitted. | Await next instruction, then verify Compose, PostgreSQL, Node.js and npm for gate B. |
+| Cloud setup · Dec 29 IST | Option A selected for the remaining milestones | Verified the supplied private repository was empty before setup. The laptop's GitHub CLI session is local. Cloud access requires a separate connection. | Preserve the verified baseline on `main`. Resume from `gitimpact/mvp` and save progress there without merging or deploying. |
