@@ -102,3 +102,6 @@ Resume/release checks: run mvn -B -ntp clean verify, docker compose up --build, 
 - Hardened repository import with real-path containment, blocking symlink escapes as well as normalized traversal; extracted the policy into PathGuard and added regression coverage.
 - Reworked the PR workflow so it checks out and builds only the trusted base revision, fetches the PR object without executing PR code, computes the merge base, and passes that cutoff to the advisory CLI. It remains PR-only with contents: read and no push, schedule, comment, or secret use.
 - Environment probe: Java 21.0.13 and Git are available; Node/npm are available. Maven and Docker are unavailable, so Maven compilation, PostgreSQL/Compose integration, browser automation, and a live Actions run remain unexecuted. No check is claimed as passing without execution.
+
+
+- Split PostgreSQL schema creation into four explicit JDBC statements and saved the fix at the current review head. This was a code-review hardening change; runtime verification remains blocked by unavailable Maven/Docker/PostgreSQL.
