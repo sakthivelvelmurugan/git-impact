@@ -86,3 +86,10 @@ For a staged input A, the score for B is the number of eligible commits touching
 | [cli](cli) | Picocli command, text output and packaged integration tests |
 
 The scoring entry point is [CoChangeEngine.analyze](core/src/main/java/dev/gitimpact/core/CoChangeEngine.java). Supply a snapshot from [GitHistory.read](git/src/main/java/dev/gitimpact/git/GitHistory.java) and repository-relative paths using forward slashes. Callers can separately supply deleted paths for exclusion.
+
+
+## Local dashboard
+
+The `server` module provides a loopback Spring Boot API backed by PostgreSQL. It accepts only repositories below `GITIMPACT_IMPORT_ROOT`, imports bounded first-parent history transactionally, and exposes `/api/files`, `/api/commits`, and `/api/impact`. Start it with `docker compose up --build`, then run the Vite app from `web` with `npm ci && npm run dev`. The dashboard is intentionally advisory and uses the same `CoChangeEngine` contract as the CLI.
+
+The PR-only workflow in `.github/workflows/gitimpact-pr.yml` builds the CLI from the checked-out review branch, uses the base revision as its history cutoff, renders escaped text to the job summary, and continues on tool errors so recommendations never block a pull request.

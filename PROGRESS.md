@@ -89,3 +89,9 @@ Implemented on review branch from the verified baseline:
 Cloud limitations: the connected GitHub API permitted repository inspection and direct branch writes, but did not provide an authenticated shell checkout, Docker daemon, PostgreSQL, Node/npm, or browser runtime. Therefore the new server/web/integration checks are saved but not claimed as executed. The workflow is intentionally not triggered remotely. The existing CLI and benchmark results remain attributed to commit 5c1ef45 and were not retuned.
 
 Resume/release checks: run mvn -B -ntp clean verify, docker compose up --build, cd web && npm ci && npm run build, and the local two-branch PR simulation described in docs/DEMO.md. Review the workflow's Maven-built CLI PR command before enabling it: the current CLI branch may need a final pr subcommand implementation if it is not already present.
+
+
+### Follow-up correction - December 29, 2026
+
+- Added the Java CLI `pr` command used by the advisory workflow. It resolves base and head revisions, reads only the changed-path file, scores the history at the base cutoff, and returns an advisory success status.
+- Verified by repository inspection that the review branch advanced fast-forward from 8e49eea to aeb0ee0. No hosted Actions, Docker, PostgreSQL, Node/npm, or browser execution was authorized or available in this pass; these remain unrun rather than passing.
