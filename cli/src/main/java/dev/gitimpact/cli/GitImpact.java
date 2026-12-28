@@ -5,6 +5,12 @@ import dev.gitimpact.core.History.Commit;
 import dev.gitimpact.core.ImpactReport;
 import dev.gitimpact.core.ImpactReport.Suggestion;
 import dev.gitimpact.git.StagedCheck;
+import dev.gitimpact.git.GitHistory;
+import org.eclipse.jgit.lib.ObjectId;
+import org.eclipse.jgit.lib.Repository;
+import org.eclipse.jgit.storage.file.FileRepositoryBuilder;
+import java.nio.file.Files;
+import java.util.Set;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
@@ -22,7 +28,7 @@ import java.util.regex.Pattern;
 @Command(name = "gitimpact", mixinStandardHelpOptions = true,
         versionProvider = GitImpact.Version.class,
         description = "Find files worth reviewing based on how they changed together.",
-        subcommands = {GitImpact.Check.class, Evaluate.class})
+        subcommands = {GitImpact.Check.class, GitImpact.Pr.class, Evaluate.class})
 public final class GitImpact implements Runnable {
     private static final Pattern UNSAFE = Pattern.compile("[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]");
     @Spec CommandSpec spec;
@@ -64,6 +70,38 @@ public final class GitImpact implements Runnable {
                 return CommandLine.ExitCode.USAGE;
             } catch (IOException | RuntimeException e) {
                 spec.commandLine().getErr().println("Cannot check repository: " + safe(e.getMessage()));
+                return CommandLine.ExitCode.SOFTWARE;
+            }
+        }
+    }
+
+
+    @Command(name = "pr", mixinStandardHelpOptions = true, versionProvider = Version.class,
+            description = "Review a PR diff using history cut off at the supplied base revision.")
+    static final class Pr implements Callable<Integer> {
+        @Spec CommandSpec spec;
+        @Option(names = {"-r", "--repo"}, defaultValue = ".", paramLabel = "DIR") Path directory;
+        @Option(names = "--base", required = true, paramLabel = "REVISION") String base;
+        @Option(names = "--head", defaultValue = "HEAD", paramLabel = "REVISION") String head;
+        @Option(names = "--paths-file", required = true, paramLabel = "FILE") Path pathsFile;
+
+        @Override public Integer call() {
+            try (Repository repository = new FileRepositoryBuilder().findGitDir(directory.toFile()).build()) {
+                ObjectId baseId = repository.resolve(base);
+                ObjectId headId = repository.resolve(head);
+                if (baseId == null || headId == null) throw new IllegalArgumentException("base or head revision could not be resolved");
+                Set<String> paths = Set.copyOf(Files.readAllLines(pathsFile).stream().filter(s -> !s.isBlank()).map(String::trim).toList());
+                ImpactReport report = new CoChangeEngine().analyze(GitHistory.read(repository, baseId), paths);
+                PrintWriter out = spec.commandLine().getOut();
+                out.println("GitImpact | PR advisory");
+                out.println("History cutoff: " + baseId.name().substring(0, 12) + " | Head: " + headId.name().substring(0, 12));
+                print(report, out);
+                return CommandLine.ExitCode.OK;
+            } catch (IllegalArgumentException e) {
+                spec.commandLine().getErr().println("Invalid PR input: " + safe(e.getMessage()));
+                return CommandLine.ExitCode.USAGE;
+            } catch (IOException | RuntimeException e) {
+                spec.commandLine().getErr().println("Cannot analyze PR: " + safe(e.getMessage()));
                 return CommandLine.ExitCode.SOFTWARE;
             }
         }
