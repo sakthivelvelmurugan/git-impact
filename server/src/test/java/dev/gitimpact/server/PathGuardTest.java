@@ -13,7 +13,7 @@ class PathGuardTest {
   Path root=Files.createTempDirectory("gitimpact-root");
   Path outside=Files.createTempDirectory("gitimpact-outside");
   Path link=root.resolve("linked");
-  try{Files.createSymbolicLink(link,outside);}catch(UnsupportedOperationException|FileSystemException e){return;}
+  try{Files.createSymbolicLink(link,outside);}catch(UnsupportedOperationException|java.io.IOException e){return;}
   assertThrows(IllegalArgumentException.class,()->PathGuard.resolve(root,link));
  }
 }

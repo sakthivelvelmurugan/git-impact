@@ -11,8 +11,8 @@
 | Date in 2026 | Gate | Budget including reserve | Status | Verification record |
 | --- | --- | --- | --- | --- |
 | Dec 28 | A · Shared engine and staged CLI | 8 h | Complete | Clean build, 25 tests passed, fixture and Gson checks passed |
-| Dec 29 | B · Import, history and dashboard | 8 h | Not started | Pending |
-| Dec 30 | C · Accessible review and advisory CI | 8 h | Not started | Pending |
+| Dec 29 | B · Import, history and dashboard | 8 h | Implemented; runtime checks blocked | Server, dashboard and Compose files saved; Maven/Docker/PostgreSQL/browser unavailable in this pass |
+| Dec 30 | C · Accessible review and advisory CI | 8 h | Implemented; local execution blocked | Accessibility-oriented UI and trusted PR workflow saved; browser/Actions execution unavailable |
 | Dec 31 | D · Benchmark, release checks and demo | 8 h | In progress | Benchmark complete. Release and demo pending. |
 
 Mark a gate complete only after its acceptance checks in the plan pass. If blocked, record the missing dependency and continue independent work. Keep live GitHub verification separate from a local PR simulation.
@@ -51,7 +51,7 @@ Mark a gate complete only after its acceptance checks in the plan pass. If block
 
 - [x] Validate the chronological split and metric calculations on a known example. Include trials with no suggestions.
 - [x] Run both methods twice on the same real history. Save reproducible results, sample sizes and limitations.
-- [ ] Verify setup instructions, automated checks and the five-minute demo. List remaining issues and release status.
+- [ ] Verify setup instructions, automated checks and the five-minute demo. List remaining issues and release status.\n\nGate B/C implementation is complete in code, but their runtime acceptance checks remain open until Maven, Docker/PostgreSQL, npm build and browser execution are available.
 
 ## Benchmark record
 

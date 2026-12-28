@@ -19,7 +19,7 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          git fetch --no-tags origin "+$HEAD_SHA:$HEAD_SHA"
+          git fetch --no-tags "https://github.com/$HEAD_REPO.git" "+$HEAD_SHA:refs/remotes/origin/pr-head"
       - name: Build CLI from the trusted base revision
         run: mvn -B -ntp -pl cli -am package -DskipTests
       - name: Run advisory PR report
