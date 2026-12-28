@@ -9,11 +9,18 @@ jobs:
     name: Review historical impact
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout trusted base tooling
+        uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          ref: ${{ github.event.pull_request.head.sha }}
-      - name: Build trusted CLI
+          ref: ${{ github.event.pull_request.base.sha }}
+      - name: Fetch PR objects without executing PR code
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "+$HEAD_SHA:$HEAD_SHA"
+      - name: Build CLI from the trusted base revision
         run: mvn -B -ntp -pl cli -am package -DskipTests
       - name: Run advisory PR report
         env:
@@ -21,8 +28,9 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          git diff --name-only --diff-filter=ACMR "$BASE_SHA...$HEAD_SHA" > changed-files.txt
-          java -jar cli/target/gitimpact.jar pr --repo . --base "$BASE_SHA" --head "$HEAD_SHA" --paths-file changed-files.txt | tee gitimpact-report.txt
+          MERGE_BASE="$(git merge-base "$BASE_SHA" "$HEAD_SHA")"
+          git diff --name-only --diff-filter=ACMR "$MERGE_BASE...$HEAD_SHA" > changed-files.txt
+          java -jar cli/target/gitimpact.jar pr --repo . --base "$MERGE_BASE" --head "$HEAD_SHA" --paths-file changed-files.txt | tee gitimpact-report.txt
         continue-on-error: true
       - name: Publish job summary
         if: always()

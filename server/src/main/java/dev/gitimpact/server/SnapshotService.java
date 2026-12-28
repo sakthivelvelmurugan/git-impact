@@ -18,7 +18,13 @@ public class SnapshotService {
  @Transactional public ApiModels.ImportResponse importRepository(ApiModels.ImportRequest r)throws Exception{
   if(r==null||r.path()==null||r.path().isBlank())throw new IllegalArgumentException("path is required");
   Path p=Path.of(r.path()).toAbsolutePath().normalize();
-  if(!p.startsWith(root)||!Files.isDirectory(p))throw new IllegalArgumentException("repository must be an existing directory under the configured import root");
+  try {
+   Path realRoot=root.toRealPath();
+   p=p.toRealPath();
+   if(!p.startsWith(realRoot)||!Files.isDirectory(p))throw new IllegalArgumentException("repository must be an existing directory under the configured import root");
+  } catch(java.io.IOException e) {
+   throw new IllegalArgumentException("repository path cannot be resolved safely");
+  }
   try(Repository repo=new FileRepositoryBuilder().setWorkTree(p.toFile()).findGitDir(p.toFile()).build()){
    ObjectId head=repo.resolve(r.revision()==null||r.revision().isBlank()?"HEAD":r.revision());
    if(head==null)throw new IllegalArgumentException("revision could not be resolved");
