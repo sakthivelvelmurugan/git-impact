@@ -22,7 +22,7 @@ import java.util.regex.Pattern;
 @Command(name = "gitimpact", mixinStandardHelpOptions = true,
         versionProvider = GitImpact.Version.class,
         description = "Find files worth reviewing based on how they changed together.",
-        subcommands = GitImpact.Check.class)
+        subcommands = {GitImpact.Check.class, Evaluate.class})
 public final class GitImpact implements Runnable {
     private static final Pattern UNSAFE = Pattern.compile("[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]");
     @Spec CommandSpec spec;
@@ -110,7 +110,7 @@ public final class GitImpact implements Runnable {
     }
 
     // Git paths and commit subjects may include newlines or terminal escape sequences.
-    private static String safe(String value) {
+    static String safe(String value) {
         return value == null ? "Unknown error" : UNSAFE.matcher(value).replaceAll("?");
     }
 }

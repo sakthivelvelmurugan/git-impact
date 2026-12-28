@@ -2,7 +2,7 @@
 
 Check staged changes for files and tests worth another look. GitImpact counts how often two paths changed together and shows the commits behind each suggestion. A frequent pairing can be intentional or coincidental. Use the report to guide review.
 
-**Available now** — local Java CLI and shared scoring library. The dashboard, PR workflow and historical evaluation are planned in the [implementation plan](IMPLEMENTATION_PLAN.md). See [progress](PROGRESS.md) for the current checkpoint.
+**Available now** — local Java CLI, shared scoring library and offline evaluation. In a [five-repository benchmark](benchmarks/README.md) covering 1,757 trials, GitImpact achieved 49.99% mean Hit@5 versus 42.48% for file popularity. It won on three projects and lost on two. See [progress](PROGRESS.md) for the remaining work.
 
 ## Run locally
 
@@ -55,6 +55,17 @@ Omit `--repo` to search from the current directory upward. The JAR is self-conta
 | 0 | Check completed, including reports with suggestions, no history or no staged changes |
 | 1 | Repository read failure or unresolved index conflict |
 | 2 | Invalid arguments, missing directory or no usable working tree |
+
+## Evaluate a repository
+
+Run an offline comparison on a local repository with enough multi-file history. Use the repository root or a bare repository. Pin a full commit ID with `--revision` for repeatable results, or omit it to use HEAD.
+
+```powershell
+java -jar cli/target/gitimpact.jar evaluate --repo "D:\path\to\your-project"
+java -jar cli/target/gitimpact.jar evaluate --help
+```
+
+The command uses older commits to predict hidden files in newer ones. Add `--csv` for machine-readable results. If no held-out commit has companions, the command explains why and returns exit code 2. The [benchmark report](benchmarks/README.md) includes the method, limitations, raw results and exact commands for all five projects.
 
 ## Reading the evidence
 

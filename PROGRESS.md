@@ -1,6 +1,6 @@
 # GitImpact progress tracker
 
-**Current checkpoint** — Gate A complete. The December 28 scope was verified after midnight on December 29, 2026 IST. The [quickstart](README.md) covers the packaged CLI and repeatable example.
+**Current checkpoint** — The staged CLI and the [five-repository benchmark](benchmarks/README.md) are complete. Continue with the dashboard and PR integration. Preserve the shared engine and prioritize the working demo and verification.
 
 **Next action** — Continue on `gitimpact/mvp` in the private repository `sakthivelvelmurugan/git-impact`. The requested work windows are December 29, 30 and 31 from 1:32 AM to 6:32 AM IST. Complete the entire [MVP](IMPLEMENTATION_PLAN.md) as early as possible. Work across all remaining milestones as dependencies allow. The dates in the plan and table below indicate the original estimates only. Aim to save the final verified handoff by 6:20 AM IST on December 31, ahead of the 6:32 AM IST deadline. Use included plan capacity and free resources only. Do not initiate purchases, trigger hosted CI, deploy or merge. Record unexecuted checks and blockers explicitly.
 
@@ -13,7 +13,7 @@
 | Dec 28 | A · Shared engine and staged CLI | 8 h | Complete | Clean build, 25 tests passed, fixture and Gson checks passed |
 | Dec 29 | B · Import, history and dashboard | 8 h | Not started | Pending |
 | Dec 30 | C · Accessible review and advisory CI | 8 h | Not started | Pending |
-| Dec 31 | D · Benchmark, release checks and demo | 8 h | Not started | Pending |
+| Dec 31 | D · Benchmark, release checks and demo | 8 h | In progress | Benchmark complete. Release and demo pending. |
 
 Mark a gate complete only after its acceptance checks in the plan pass. If blocked, record the missing dependency and continue independent work. Keep live GitHub verification separate from a local PR simulation.
 
@@ -49,20 +49,20 @@ Mark a gate complete only after its acceptance checks in the plan pass. If block
 
 ### D · December 31
 
-- [ ] Validate the chronological split and metric calculations on a known example. Include trials with no suggestions.
-- [ ] Run both methods twice on the same real history. Save reproducible results, sample sizes and limitations.
+- [x] Validate the chronological split and metric calculations on a known example. Include trials with no suggestions.
+- [x] Run both methods twice on the same real history. Save reproducible results, sample sizes and limitations.
 - [ ] Verify setup instructions, automated checks and the five-minute demo. List remaining issues and release status.
 
 ## Benchmark record
 
-Real-data evaluation is pending. The illustrative controller counts in the plan are fixture expectations only.
+The [benchmark report](benchmarks/README.md) covers five pinned public repositories and 1,757 trials on 376 held-out multi-file commits. The following means weight repositories equally. The illustrative controller counts in the plan are separate fixture checks.
 
 | Method | Hit@5 | Recall@5 | Coverage |
 | --- | --- | --- | --- |
-| Co-change frequency | Pending | Pending | Pending |
-| Training history popularity | Pending | Pending | Pending |
+| Co-change frequency | 49.99% | 34.93% | 73.82% |
+| Training history popularity | 42.48% | 22.40% | 100.00% |
 
-Add the repository identifier, revision, cutoff, split counts, excluded commits, number of trials, settings and report location before entering scores.
+Local verification on December 29 used `mvn.cmd -o -B -ntp clean verify` with cached dependencies. All 31 tests passed. Two runs of the packaged `evaluate --csv` command returned identical results. An independent calculation from native Git agreed on all five splits, counts and metrics to eight decimal places. See [raw data](benchmarks/results.csv). If the engine changes, rerun the evaluation or clearly attribute these results to the earlier implementation.
 
 ## Resume log
 
@@ -74,3 +74,4 @@ At each stopping point, update the active gate and next action above, then appen
 | A · Verified Dec 29 IST | Maven parent, core, git, cli, tests, demo generator, README, Git ignore and attributes files, plan and tracker | Clean verification passed. All project changes are local and uncommitted. | Await next instruction, then verify Compose, PostgreSQL, Node.js and npm for gate B. |
 | Cloud setup · Dec 29 IST | Option A selected for the remaining milestones | Verified the supplied private repository was empty before setup. The laptop's GitHub CLI session is local. Cloud access requires a separate connection. | Preserve the verified baseline on `main`. Resume from `gitimpact/mvp` and save progress there without merging or deploying. |
 | Cloud handoff · Dec 29 IST | Verified `main` at `cb6637b` and connected the private review branch | Three cloud schedules were active when checked, with five hourly starts per date from 01:32 through 05:32 IST and a requested stop by 06:32. No overnight run had executed at setup. | All three schedules now cover the entire MVP. Record actual test evidence and any missing cloud tools here. |
+| Evaluation · Dec 29 IST | Added CLI evaluation, tests, CSV and benchmark report on the review branch | Repeated on Gson, Flask, Ky, Chi and ripgrep. Both wins and losses retained. | Finish the dashboard, advisory CI, accessibility, release checks, technical demo and evidence-backed résumé notes. |

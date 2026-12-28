@@ -19,6 +19,12 @@ import java.util.Set;
 public final class GitHistory {
     private GitHistory() {}
 
+    public static Set<String> filesAt(Repository repository, ObjectId revision) throws IOException {
+        try (RevWalk walk = new RevWalk(repository)) {
+            return inventory(repository, walk.parseCommit(revision).getTree());
+        }
+    }
+
     public static History read(Repository repository, ObjectId revision) throws IOException {
         try (RevWalk walk = new RevWalk(repository)) {
             RevCommit current = walk.parseCommit(revision);
