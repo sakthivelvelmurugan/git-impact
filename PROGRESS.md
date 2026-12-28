@@ -95,3 +95,10 @@ Resume/release checks: run mvn -B -ntp clean verify, docker compose up --build, 
 
 - Added the Java CLI `pr` command used by the advisory workflow. It resolves base and head revisions, reads only the changed-path file, scores the history at the base cutoff, and returns an advisory success status.
 - Verified by repository inspection that the review branch advanced fast-forward from 8e49eea to aeb0ee0. No hosted Actions, Docker, PostgreSQL, Node/npm, or browser execution was authorized or available in this pass; these remain unrun rather than passing.
+
+
+### Cloud verification pass - December 29, 2026, 02:32 IST
+
+- Hardened repository import with real-path containment, blocking symlink escapes as well as normalized traversal; extracted the policy into PathGuard and added regression coverage.
+- Reworked the PR workflow so it checks out and builds only the trusted base revision, fetches the PR object without executing PR code, computes the merge base, and passes that cutoff to the advisory CLI. It remains PR-only with contents: read and no push, schedule, comment, or secret use.
+- Environment probe: Java 21.0.13 and Git are available; Node/npm are available. Maven and Docker are unavailable, so Maven compilation, PostgreSQL/Compose integration, browser automation, and a live Actions run remain unexecuted. No check is claimed as passing without execution.

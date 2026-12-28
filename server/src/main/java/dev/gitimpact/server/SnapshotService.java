@@ -17,14 +17,7 @@ public class SnapshotService {
  public SnapshotService(JdbcTemplate db,@Value("${gitimpact.import-root:.}")String root){this.db=db;this.root=Path.of(root).toAbsolutePath().normalize();db.execute("create table if not exists gi_meta(id boolean primary key default true,repository text not null,revision text not null,imported_at timestamptz not null default now());create table if not exists gi_commits(id text primary key,committed_at timestamptz not null,subject text not null);create table if not exists gi_paths(commit_id text not null references gi_commits(id) on delete cascade,path text not null,primary key(commit_id,path));create table if not exists gi_files(path text primary key)");}
  @Transactional public ApiModels.ImportResponse importRepository(ApiModels.ImportRequest r)throws Exception{
   if(r==null||r.path()==null||r.path().isBlank())throw new IllegalArgumentException("path is required");
-  Path p=Path.of(r.path()).toAbsolutePath().normalize();
-  try {
-   Path realRoot=root.toRealPath();
-   p=p.toRealPath();
-   if(!p.startsWith(realRoot)||!Files.isDirectory(p))throw new IllegalArgumentException("repository must be an existing directory under the configured import root");
-  } catch(java.io.IOException e) {
-   throw new IllegalArgumentException("repository path cannot be resolved safely");
-  }
+  Path p=PathGuard.resolve(root,Path.of(r.path()));
   try(Repository repo=new FileRepositoryBuilder().setWorkTree(p.toFile()).findGitDir(p.toFile()).build()){
    ObjectId head=repo.resolve(r.revision()==null||r.revision().isBlank()?"HEAD":r.revision());
    if(head==null)throw new IllegalArgumentException("revision could not be resolved");
