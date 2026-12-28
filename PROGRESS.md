@@ -75,3 +75,17 @@ At each stopping point, update the active gate and next action above, then appen
 | Cloud setup · Dec 29 IST | Option A selected for the remaining milestones | Verified the supplied private repository was empty before setup. The laptop's GitHub CLI session is local. Cloud access requires a separate connection. | Preserve the verified baseline on `main`. Resume from `gitimpact/mvp` and save progress there without merging or deploying. |
 | Cloud handoff · Dec 29 IST | Verified `main` at `cb6637b` and connected the private review branch | Three cloud schedules were active when checked, with five hourly starts per date from 01:32 through 05:32 IST and a requested stop by 06:32. No overnight run had executed at setup. | All three schedules now cover the entire MVP. Record actual test evidence and any missing cloud tools here. |
 | Evaluation · Dec 29 IST | Added CLI evaluation, tests, CSV and benchmark report on the review branch | Repeated on Gson, Flask, Ky, Chi and ripgrep. Both wins and losses retained. | Finish the dashboard, advisory CI, accessibility, release checks, technical demo and evidence-backed résumé notes. |
+
+
+## Cloud pass - December 29, 2026
+
+Implemented on review branch from the verified baseline:
+
+- Added Spring Boot 3.4.5 server with PostgreSQL JDBC snapshot tables, transactional bounded import, paginated commits, file search and shared-engine impact API.
+- Added canonical import-root validation using normalized paths; refresh deletes and replaces the snapshot inside one transaction, so failed validation/parsing does not replace prior data.
+- Added responsive React + TypeScript dashboard with keyboard-visible focus, multi-selection, loading/empty/error status messaging and expandable commit evidence.
+- Added Docker Compose for PostgreSQL/API, a PR-only read-only advisory workflow, a five-minute demo guide and a path traversal regression test.
+
+Cloud limitations: the connected GitHub API permitted repository inspection and direct branch writes, but did not provide an authenticated shell checkout, Docker daemon, PostgreSQL, Node/npm, or browser runtime. Therefore the new server/web/integration checks are saved but not claimed as executed. The workflow is intentionally not triggered remotely. The existing CLI and benchmark results remain attributed to commit 5c1ef45 and were not retuned.
+
+Resume/release checks: run mvn -B -ntp clean verify, docker compose up --build, cd web && npm ci && npm run build, and the local two-branch PR simulation described in docs/DEMO.md. Review the workflow's Maven-built CLI PR command before enabling it: the current CLI branch may need a final pr subcommand implementation if it is not already present.

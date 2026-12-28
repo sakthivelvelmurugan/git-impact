@@ -12,6 +12,7 @@
     <module>core</module>
     <module>git</module>
     <module>cli</module>
+    <module>server</module>
   </modules>
 
   <properties>

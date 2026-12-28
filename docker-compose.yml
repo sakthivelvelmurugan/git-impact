@@ -1,0 +1,23 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: gitimpact
+      POSTGRES_USER: gitimpact
+      POSTGRES_PASSWORD: gitimpact
+    ports: ["5432:5432"]
+    volumes: [gitimpact-pg:/var/lib/postgresql/data]
+  server:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/gitimpact
+      DB_USER: gitimpact
+      DB_PASSWORD: gitimpact
+      GITIMPACT_IMPORT_ROOT: /imports
+    ports: ["8080:8080"]
+    volumes: ["${GITIMPACT_IMPORT_ROOT:-.}:/imports:ro"]
+    depends_on: [postgres]
+volumes:
+  gitimpact-pg:
