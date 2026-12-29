@@ -107,9 +107,9 @@ public class SnapshotService {
     // Preserve the CLI's first-parent order even if commit times tie or run backwards.
     private List<History.Change> changes(int offset, int limit) {
         return db.query("""
-                select c.id, c.committed_at, c.subject, array_agg(p.path) as paths
+                select c.id, c.committed_at, c.subject, array_agg(p.path order by p.path) as paths
                 from gi_commits c join gi_paths p on p.commit_id=c.id
-                group by c.id
+                group by c.id, c.position_in_history
                 order by c.position_in_history, c.committed_at desc, c.id
                 limit ? offset ?
                 """, (rs, n) -> new History.Change(new History.Commit(rs.getString(1),
