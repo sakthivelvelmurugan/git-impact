@@ -1,18 +1,75 @@
 package dev.gitimpact.server;
+
+import dev.gitimpact.core.ImpactReport;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
-@RestController @RequestMapping("/api") @CrossOrigin(origins="http://localhost:5173")
+
+@RestController
+@RequestMapping("/api")
 public class ApiController {
- private final SnapshotService snapshots;
- public ApiController(SnapshotService snapshots){this.snapshots=snapshots;}
- @GetMapping("/health") public Map<String,String> health(){return Map.of("status","ok");}
- @GetMapping("/snapshot") public Map<String,Object> snapshot(){return snapshots.snapshot();}
- @GetMapping("/files") public List<ApiModels.FileRow> files(@RequestParam(defaultValue="")String q){return snapshots.files(q);}
- @GetMapping("/commits") public List<ApiModels.CommitRow> commits(@RequestParam(defaultValue="0")int offset,@RequestParam(defaultValue="50")int limit){return snapshots.commits(offset,limit);}
- @PostMapping("/import") public ApiModels.ImportResponse importRepo(@RequestBody ApiModels.ImportRequest r)throws Exception{return snapshots.importRepository(r);}
- @PostMapping("/impact") public Object impact(@RequestBody ApiModels.ImpactRequest r){return snapshots.impact(r.paths());}
- @ExceptionHandler(IllegalArgumentException.class) @ResponseStatus(HttpStatus.BAD_REQUEST) Map<String,String> bad(IllegalArgumentException e){return Map.of("error",e.getMessage());}
- @ExceptionHandler(Exception.class) @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR) Map<String,String> fail(Exception e){return Map.of("error","operation failed: "+e.getClass().getSimpleName());}
+    private final SnapshotService snapshots;
+
+    public ApiController(SnapshotService snapshots) {
+        this.snapshots = snapshots;
+    }
+
+    @GetMapping("/health")
+    public Map<String, String> health() {
+        return Map.of("status", "ok");
+    }
+
+    @GetMapping("/repositories")
+    public List<String> repositories() throws IOException {
+        return snapshots.repositories();
+    }
+
+    @GetMapping("/snapshot")
+    public Map<String, Object> snapshot() {
+        return snapshots.snapshot();
+    }
+
+    @GetMapping("/files")
+    public List<ApiModels.FileRow> files(@RequestParam(name = "q", defaultValue = "") String q) {
+        return snapshots.files(q);
+    }
+
+    @GetMapping("/commits")
+    public List<ApiModels.CommitRow> commits(@RequestParam(name = "offset", defaultValue = "0") int offset,
+                                              @RequestParam(name = "limit", defaultValue = "50") int limit) {
+        return snapshots.commits(offset, limit);
+    }
+
+    @PostMapping("/import")
+    public ApiModels.ImportResponse importRepo(@RequestBody ApiModels.ImportRequest request) throws IOException {
+        return snapshots.importRepository(request);
+    }
+
+    @PostMapping("/impact")
+    public ImpactReport impact(@RequestBody ApiModels.ImpactRequest request) {
+        return snapshots.impact(request.paths());
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    Map<String, String> badInput(IllegalArgumentException e) {
+        return Map.of("error", e.getMessage());
+    }
+
+    @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    Map<String, String> malformed() {
+        return Map.of("error", "Check the supplied fields and try again.");
+    }
+
+    @ExceptionHandler(IOException.class)
+    @ResponseStatus(HttpStatus.UNPROCESSABLE_ENTITY)
+    Map<String, String> unreadable() {
+        return Map.of("error", "Cannot read the repository or revision. Check the Git checkout.");
+    }
 }

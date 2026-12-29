@@ -2,7 +2,11 @@
 
 Check staged changes for files and tests worth another look. GitImpact counts how often two paths changed together and shows the commits behind each suggestion. A frequent pairing can be intentional or coincidental. Use the report to guide review.
 
-**Available now** — local Java CLI, shared scoring library and offline evaluation. In a [five-repository benchmark](benchmarks/README.md) covering 1,757 trials, GitImpact achieved 49.99% mean Hit@5 versus 42.48% for file popularity. It won on three projects and lost on two. See [progress](PROGRESS.md) for the remaining work.
+Use the **local dashboard** to explore a checkout, the **CLI** to check staged changes, or the **PR command** to compare branches. All three use the same Java engine.
+
+![GitImpact dashboard showing the two suggestions for UserController.java with supporting commits](docs/dashboard.png)
+
+In a [five-repository benchmark](benchmarks/README.md) covering 1,757 trials, GitImpact achieved 49.99% mean Hit@5 versus 42.48% for file popularity. It won on three projects and lost on two. See the [verification record](PROGRESS.md).
 
 ## Run locally
 
@@ -14,6 +18,26 @@ java -jar cli/target/gitimpact.jar check --help
 ```
 
 `verify` runs unit tests, packages the executable JAR and exercises it in separate JVMs against temporary Git repositories. For a quick rebuild without the packaged integration tests, use `mvn.cmd package`.
+
+### Open the dashboard
+
+After the Maven build above, start Docker Desktop. Use Node.js 22.12+ or 24 and npm. Run the following from the project root.
+
+```powershell
+New-Item -ItemType Directory -Force .gitimpact-local | Out-Null
+if (!(Test-Path .gitimpact-local/demo)) {
+  java -cp cli/target/gitimpact.jar examples/CreateDemo.java .gitimpact-local/demo
+}
+npm.cmd --prefix web ci
+npm.cmd --prefix web run build
+docker compose up -d --build --wait
+```
+
+Open [GitImpact on localhost](http://127.0.0.1:8080/). Allow a few seconds for Spring Boot to finish starting. Choose **Import repository → demo → Import snapshot**. The demo opens with the controller selected and real commit evidence expanded. Add `UserService.java` and choose **Analyze impact** to see how the result changes.
+
+For another project, place a trusted, standalone Git checkout below `.gitimpact-local` or set `$env:GITIMPACT_IMPORT_ROOT` to a dedicated parent directory before starting Compose. Import using a relative folder name. **Refresh** reimports HEAD. The dashboard retains one snapshot in PostgreSQL. It analyzes the files you select, while the CLI reads the index.
+
+Use `docker compose stop` to stop both services and `docker compose up -d` to restart them. Rebuild the JAR, frontend and Compose image after source changes. See the [demo and test guide](docs/DEMO.md) and [troubleshooting](docs/TROUBLESHOOTING.md).
 
 ### Try the example
 
@@ -84,15 +108,21 @@ For a staged input A, the score for B is the number of eligible commits touching
 | [core](core) | Immutable history and report records, filtering and directional scoring without runtime dependencies |
 | [git](git) | JGit readers for a revision, first-parent changes and the index |
 | [cli](cli) | Picocli command, text output and packaged integration tests |
+| [server](server) | Spring Boot REST endpoints and a transactional PostgreSQL snapshot |
+| [web](web) | React and TypeScript dashboard with Playwright tests |
 
 The scoring entry point is [CoChangeEngine.analyze](core/src/main/java/dev/gitimpact/core/CoChangeEngine.java). Supply a snapshot from [GitHistory.read](git/src/main/java/dev/gitimpact/git/GitHistory.java) and repository-relative paths using forward slashes. Callers can separately supply deleted paths for exclusion.
 
 
-## Local dashboard
+## Review a pull request locally
 
-The `server` module provides a loopback Spring Boot API backed by PostgreSQL. It accepts only repositories below `GITIMPACT_IMPORT_ROOT`, imports bounded first-parent history transactionally, and exposes `/api/files`, `/api/commits`, and `/api/impact`. Start it with `docker compose up --build`, then run the Vite app from `web` with `npm ci && npm run dev`. The dashboard is intentionally advisory and uses the same `CoChangeEngine` contract as the CLI.
+```powershell
+java -jar cli/target/gitimpact.jar pr --repo . --base main --head HEAD
+```
 
-The PR-only workflow in `.github/workflows/gitimpact-pr.yml` builds the CLI from the trusted PR base revision, computes the merge-base cutoff, and analyzes only the PR path list, renders escaped text to the job summary, and continues on tool errors so recommendations never block a pull request.
+Both commits and their common ancestor must exist locally. JGit finds the merge base, reads history up to that commit and compares its tree with the head. The command never checks out PR code. It excludes deleted paths and paths already changed in the PR. Use `--paths-file` for an optional list of triggers, one per line.
+
+The [PR workflow](.github/workflows/gitimpact-pr.yml) builds the CLI from the base branch using Java 21. It reads PR objects, publishes an advisory job summary and has read-only contents permission. It runs only on pull request events, so the base branch must already contain the tooling.
 
 
 ## Supporting docs

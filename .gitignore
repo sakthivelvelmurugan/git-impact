@@ -1,5 +1,8 @@
 target/
 node_modules/
+test-results/
+playwright-report/
+*.tsbuildinfo
 dist/
 .gitimpact-local/
 .idea/

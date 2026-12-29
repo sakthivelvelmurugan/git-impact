@@ -1,6 +1,6 @@
 # GitImpact progress tracker
 
-**Current checkpoint** — The staged CLI and the [five-repository benchmark](benchmarks/README.md) are complete. Continue with the dashboard and PR integration. Preserve the shared engine and prioritize the working demo and verification.
+**Current checkpoint** — The laptop verified the packaged CLI, server, dashboard, PostgreSQL, PR simulation and [five-repository benchmark](benchmarks/README.md) on December 29. The [demo guide](docs/DEMO.md) includes screenshots and repeatable commands. Live GitHub Actions remains unverified.
 
 **Next action** — Continue on `gitimpact/mvp` in the private repository `sakthivelvelmurugan/git-impact`. The requested work windows are December 29, 30 and 31 from 1:32 AM to 6:32 AM IST. Complete the entire [MVP](IMPLEMENTATION_PLAN.md) as early as possible. Work across all remaining milestones as dependencies allow. The dates in the plan and table below indicate the original estimates only. Aim to save the final verified handoff by 6:20 AM IST on December 31, ahead of the 6:32 AM IST deadline. Use included plan capacity and free resources only. Do not initiate purchases, trigger hosted CI, deploy or merge. Record unexecuted checks and blockers explicitly.
 
@@ -11,9 +11,9 @@
 | Date in 2026 | Gate | Budget including reserve | Status | Verification record |
 | --- | --- | --- | --- | --- |
 | Dec 28 | A · Shared engine and staged CLI | 8 h | Complete | Clean build, 25 tests passed, fixture and Gson checks passed |
-| Dec 29 | B · Import, history and dashboard | 8 h | Implemented; runtime checks blocked | Server, dashboard and Compose files saved; Maven/Docker/PostgreSQL/browser unavailable in this pass |
-| Dec 30 | C · Accessible review and advisory CI | 8 h | Implemented; local execution blocked | Accessibility-oriented UI and trusted PR workflow saved; browser/Actions execution unavailable |
-| Dec 31 | D · Benchmark, release checks and demo | 8 h | In progress | Benchmark complete. Release and demo pending. |
+| Dec 29 | B · Import, history and dashboard | 8 h | Verified locally | Compose, API, PostgreSQL, CLI parity, demo and Gson passed |
+| Dec 30 | C · Accessible review and advisory CI | 8 h | Verified locally | Chrome, keyboard, axe, PR simulation and local summary checks passed. Live Actions unverified |
+| Dec 31 | D · Benchmark, release checks and demo | 8 h | Local demo ready | Five pinned evaluations reproduced. Screenshots and setup saved |
 
 Mark a gate complete only after its acceptance checks in the plan pass. If blocked, record the missing dependency and continue independent work. Keep live GitHub verification separate from a local PR simulation.
 
@@ -37,21 +37,21 @@ Mark a gate complete only after its acceptance checks in the plan pass. If block
 
 ### B · December 29
 
-- [ ] Verify Compose, PostgreSQL, Node.js and npm. Test import, refresh, restart, rollback on failure and directory restrictions.
-- [ ] Browse commits and changed paths. Confirm single-file and multi-file results match the CLI for the same snapshot.
-- [ ] Record API integration checks, frontend build and the browser walkthrough.
+- [x] Verify Compose, PostgreSQL, Node.js and npm. Test import, refresh, restart, snapshot preservation on failure and directory restrictions.
+- [x] Browse commits and changed paths. Confirm single-file and multi-file results match the CLI for the same snapshot.
+- [x] Record API integration checks, frontend build and the browser walkthrough.
 
 ### C · December 30
 
-- [ ] Check keyboard access, focus, contrast, narrow screens, empty states and recoverable errors.
-- [ ] Verify PR history cutoff, advisory exit status, tool errors, safe text rendering and read-only workflow permissions.
-- [ ] Save local summary evidence. Record the live Actions run link if authorized and available, otherwise mark it unverified.
+- [x] Check keyboard access, focus, contrast, narrow screens, empty states and recoverable errors.
+- [x] Verify PR history cutoff, advisory exit status, tool errors, safe text rendering and read-only workflow permissions locally.
+- [x] Save local summary evidence. Live GitHub Actions remains unverified.
 
 ### D · December 31
 
 - [x] Validate the chronological split and metric calculations on a known example. Include trials with no suggestions.
 - [x] Run both methods twice on the same real history. Save reproducible results, sample sizes and limitations.
-- [ ] Verify setup instructions, automated checks and the five-minute demo. List remaining issues and release status.\n\nGate B/C implementation is complete in code, but their runtime acceptance checks remain open until Maven, Docker/PostgreSQL, npm build and browser execution are available.
+- [x] Verify setup instructions, automated checks and the five-minute demo. List remaining issues and release status.
 
 ## Benchmark record
 
@@ -75,9 +75,20 @@ At each stopping point, update the active gate and next action above, then appen
 | Cloud setup · Dec 29 IST | Option A selected for the remaining milestones | Verified the supplied private repository was empty before setup. The laptop's GitHub CLI session is local. Cloud access requires a separate connection. | Preserve the verified baseline on `main`. Resume from `gitimpact/mvp` and save progress there without merging or deploying. |
 | Cloud handoff · Dec 29 IST | Verified `main` at `cb6637b` and connected the private review branch | Three cloud schedules were active when checked, with five hourly starts per date from 01:32 through 05:32 IST and a requested stop by 06:32. No overnight run had executed at setup. | All three schedules now cover the entire MVP. Record actual test evidence and any missing cloud tools here. |
 | Evaluation · Dec 29 IST | Added CLI evaluation, tests, CSV and benchmark report on the review branch | Repeated on Gson, Flask, Ky, Chi and ripgrep. Both wins and losses retained. | Finish the dashboard, advisory CI, accessibility, release checks, technical demo and evidence-backed résumé notes. |
+| Laptop · Dec 29 IST | Fixed the build, full-stack runtime, dashboard, accessibility and PR analysis on top of `dc80311` | Local checks below passed. Hosted Actions was not run. | Preserve verified behavior, rerun relevant tests after edits and keep work on `gitimpact/mvp`. |
 
 
-## Cloud pass - December 29, 2026
+## Laptop verification on December 29, 2026
+
+- Windows, JDK 21.0.8, Maven 3.9.11, Node 24.14.1 and npm 11.11. The server uses Spring Boot 3.5.14. Compose serves the built React app and API at [127.0.0.1:8080](http://127.0.0.1:8080/) with PostgreSQL 16.
+- `mvn.cmd -o -B -ntp clean verify` succeeded. Windows passed 34 tests and skipped the symlink test because link creation was unavailable. The same compiled path guard suite ran through JUnit in an isolated Linux Java 21 container. All three passed, covering the skipped case.
+- `npm.cmd --prefix web ci`, `npm.cmd --prefix web test`, `npm.cmd --prefix web run build` and `docker compose up -d --build --wait` succeeded. Six Playwright tests passed in Chrome with `GITIMPACT_TEST_GSON=1`. Automated axe checks covered the report, dialog and history. Escape returns keyboard focus to the import button. See [desktop](docs/dashboard.png) and [375px mobile](docs/mobile.png).
+- Checked repeat imports, invalid directory rejection with snapshot preservation, restart persistence, file search, history pagination, input validation and evidence. Demo controller returned 4/5 and 3/5. Selecting the service too left 3/4 for the test. Pinned Gson imported 880 eligible commits and 320 files. The top results were 19/56 and 16/56. The tests restored the demo.
+- The packaged PR command passed an isolated diverged-branch test using the original common ancestor. The test also covered deleted paths, invalid revisions and unchanged repository state. Reviewing this branch locally against the root-only main returned an advisory with no eligible history and exit code 0. Local checks parsed the workflow YAML, confirmed read-only contents and PR-only events, syntax-checked all four shell steps and verified that synthetic HTML, heading and backtick text received four-space code indentation in the summary.
+- Replayed all five pinned `evaluate --csv` runs and compared each result with [results.csv](benchmarks/results.csv). All matched, including all 1,757 trials. The shared scoring logic is unchanged.
+- Live Actions remains unverified. No hosted CI, merge, PR creation or deployment was requested for this check. Automated accessibility checks cover the exercised views and do not establish complete WCAG conformance.
+
+## Earlier cloud pass - December 29, 2026
 
 Implemented on review branch from the verified baseline:
 

@@ -4,13 +4,8 @@ import dev.gitimpact.core.CoChangeEngine;
 import dev.gitimpact.core.History.Commit;
 import dev.gitimpact.core.ImpactReport;
 import dev.gitimpact.core.ImpactReport.Suggestion;
+import dev.gitimpact.git.PullRequestCheck;
 import dev.gitimpact.git.StagedCheck;
-import dev.gitimpact.git.GitHistory;
-import org.eclipse.jgit.lib.ObjectId;
-import org.eclipse.jgit.lib.Repository;
-import org.eclipse.jgit.storage.file.FileRepositoryBuilder;
-import java.nio.file.Files;
-import java.util.Set;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
@@ -19,9 +14,11 @@ import picocli.CommandLine.Model.CommandSpec;
 
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.ZoneOffset;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.regex.Pattern;
 
@@ -77,25 +74,23 @@ public final class GitImpact implements Runnable {
 
 
     @Command(name = "pr", mixinStandardHelpOptions = true, versionProvider = Version.class,
-            description = "Review a PR diff using history cut off at the supplied base revision.")
+            description = "Review changes since the common ancestor of two commits using history up to that point.")
     static final class Pr implements Callable<Integer> {
         @Spec CommandSpec spec;
         @Option(names = {"-r", "--repo"}, defaultValue = ".", paramLabel = "DIR") Path directory;
         @Option(names = "--base", required = true, paramLabel = "REVISION") String base;
         @Option(names = "--head", defaultValue = "HEAD", paramLabel = "REVISION") String head;
-        @Option(names = "--paths-file", required = true, paramLabel = "FILE") Path pathsFile;
+        @Option(names = "--paths-file", paramLabel = "FILE",
+                description = "Optionally limit triggers to listed paths, one per line.") Path pathsFile;
 
         @Override public Integer call() {
-            try (Repository repository = new FileRepositoryBuilder().findGitDir(directory.toFile()).build()) {
-                ObjectId baseId = repository.resolve(base);
-                ObjectId headId = repository.resolve(head);
-                if (baseId == null || headId == null) throw new IllegalArgumentException("base or head revision could not be resolved");
-                Set<String> paths = Set.copyOf(Files.readAllLines(pathsFile).stream().filter(s -> !s.isBlank()).map(String::trim).toList());
-                ImpactReport report = new CoChangeEngine().analyze(GitHistory.read(repository, baseId), paths);
+            try {
+                Set<String> paths = pathsFile == null ? null : Set.copyOf(Files.readAllLines(pathsFile));
+                var result = PullRequestCheck.run(directory, base, head, paths);
                 PrintWriter out = spec.commandLine().getOut();
                 out.println("GitImpact | PR advisory");
-                out.println("History cutoff: " + baseId.name().substring(0, 12) + " | Head: " + headId.name().substring(0, 12));
-                print(report, out);
+                out.printf("History cutoff: %.12s | Head: %.12s%n", result.cutoff(), result.head());
+                printReport(result.report(), out, false);
                 return CommandLine.ExitCode.OK;
             } catch (IllegalArgumentException e) {
                 spec.commandLine().getErr().println("Invalid PR input: " + safe(e.getMessage()));
@@ -109,15 +104,20 @@ public final class GitImpact implements Runnable {
 
     static void print(ImpactReport report, PrintWriter out) {
         out.println("GitImpact | Staged changes");
+        printReport(report, out, true);
+    }
+
+    private static void printReport(ImpactReport report, PrintWriter out, boolean staged) {
         switch (report.outcome()) {
-            case NO_CHANGES -> out.println("No staged changes. Stage files with git add to check them.");
-            case NO_ELIGIBLE_PATHS -> out.println("Only deletions or ignored paths are staged.");
+            case NO_CHANGES -> out.println(staged ? "No staged changes. Stage files with git add to check them."
+                    : "No changes since the common ancestor.");
+            case NO_ELIGIBLE_PATHS -> out.println("Only deletions or ignored paths were found.");
             case NO_HISTORY -> out.println("No eligible history yet. GitImpact needs prior commits.");
             case INSUFFICIENT_HISTORY -> out.printf(
-                    "Insufficient history. No staged input has %d eligible past changes.%n",
+                    "Insufficient history. No input has %d eligible past changes.%n",
                     CoChangeEngine.MIN_SUPPORT);
             case NO_MATCHES -> out.printf(
-                    "No eligible file outside the staged changes meets the %d-commit minimum.%n",
+                    "No eligible file outside the changes meets the %d-commit minimum.%n",
                     CoChangeEngine.MIN_SUPPORT);
             case SUGGESTIONS -> {
                 int rank = 1;

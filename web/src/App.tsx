@@ -1,9 +1,302 @@
-import{useEffect,useState}from"react";
-type FileRow={path:string};type Suggestion={path:string;triggeredBy:string;together:number;observations:number;likelyTest:boolean;evidence:{id:string;subject:string}[]};type Report={outcome:string;suggestions:Suggestion[]};
-const api=async(u:string,i?:RequestInit)=>{const r=await fetch(u,i);if(!r.ok)throw new Error((await r.json()).error||"Request failed");return r.json()};
-export default function App(){const[path,setPath]=useState("");const[files,setFiles]=useState<FileRow[]>([]);const[selected,setSelected]=useState<string[]>([]);const[report,setReport]=useState<Report|null>(null);const[message,setMessage]=useState("");const[busy,setBusy]=useState(false);const[loadingFiles,setLoadingFiles]=useState(true);const[filtering,setFiltering]=useState(false);
-useEffect(()=>{api("/api/files").then(setFiles).catch(()=>setMessage("Start the local API to browse an imported snapshot.")).finally(()=>setLoadingFiles(false))},[]);
-const importRepo=async()=>{setBusy(true);setMessage("");try{const r=await api("/api/import",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({path})});setMessage("Indexed "+r.commits+" commits and "+r.files+" files at "+r.revision.slice(0,8)+".");setFiles(await api("/api/files"));setSelected([]);setReport(null)}catch(e){setMessage(e instanceof Error?e.message:"Import failed")}finally{setBusy(false)}};
-const filterFiles=async(q:string)=>{setFiltering(true);try{setFiles(await api("/api/files?q="+encodeURIComponent(q)))}catch(e){setMessage(e instanceof Error?e.message:"File search failed")}finally{setFiltering(false)}};
-const analyze=async()=>{setBusy(true);setMessage("");try{setReport(await api("/api/impact",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({paths:selected})}))}catch(e){setMessage(e instanceof Error?e.message:"Analysis failed")}finally{setBusy(false)}};
-return <main><header><div className="eyebrow">DEVELOPER TOOL · ADVISORY</div><h1>GitImpact</h1><p>See the historical evidence behind files worth another look before commit or merge.</p></header><section className="card import"><h2>1. Import a local checkout</h2><label htmlFor="repo">Repository path</label><div className="row"><input id="repo" value={path} onChange={e=>setPath(e.target.value)} placeholder="/imports/my-project" aria-describedby="repo-help"/><button onClick={importRepo} disabled={busy||!path} aria-busy={busy}>{busy?"Importing…":"Import snapshot"}</button></div><p id="repo-help" className="hint">Only a configured local import root is accepted. Refreshes replace the snapshot transactionally.</p></section><section className="grid"><section className="card"><h2>2. Choose changed files</h2>{message&&<p role="status" className="notice">{message}</p>}<label htmlFor="filter">Filter indexed files</label><input id="filter" aria-label="Filter files" placeholder="Filter files" aria-busy={filtering} onChange={e=>filterFiles(e.target.value)}/><div className="file-list" role="listbox" aria-label="Repository files" aria-multiselectable="true" aria-busy={loadingFiles}>{loadingFiles?<p className="hint">Loading indexed files…</p>:files.length===0?<p className="hint">No files match this filter.</p>:files.map(f=><button key={f.path} className={selected.includes(f.path)?"file selected":"file"} aria-selected={selected.includes(f.path)} onClick={()=>setSelected(s=>s.includes(f.path)?s.filter(x=>x!==f.path):[...s,f.path])}>{f.path}</button>)}</div><button className="primary" onClick={analyze} disabled={busy||selected.length===0} aria-busy={busy&&selected.length>0}>{busy&&selected.length>0?"Analyzing…":"Explain impact for "+selected.length+" file"+(selected.length===1?"":"s")}</button></section><section className="card report"><h2>3. Evidence report</h2>{busy&&selected.length>0?<div className="empty" role="status"><strong>Comparing history…</strong><span>Keeping the report advisory and traceable.</span></div>:!report?<div className="empty"><strong>Select a file to begin</strong><span>Recommendations are signals, never guaranteed required changes.</span></div>:<><p className="outcome">{report.outcome.replaceAll("_"," ")}</p>{report.suggestions.length===0?<p className="hint">No qualifying pairs in this snapshot. That is not proof the change is complete.</p>:report.suggestions.map(s=><details key={s.path}><summary><span>{s.path}</span><b>{s.together}/{s.observations} · {Math.round(s.together/s.observations*100)}%</b></summary><p>Triggered by <code>{s.triggeredBy}</code>{s.likelyTest&&" · likely test"}</p><ul>{s.evidence.map(e=><li key={e.id}><code>{e.id.slice(0,8)}</code> {e.subject}</li>)}</ul></details>)}</>}</section></section></main>}
+import { useEffect, useRef, useState } from 'react'
+import {
+  ArrowRight, Check, ChevronDown, ChevronLeft, ChevronRight, Coffee, FileCode2, FileText,
+  Files, FolderGit2, FolderOpen, GitCommitHorizontal, History, Info, Network, Plus,
+  RefreshCw, Search, TestTubeDiagonal, X
+} from 'lucide-react'
+import { api, dateLabel, errorText } from './api'
+import type { Commit, HistoryRow, Report, Snapshot, Suggestion } from './api'
+
+function FileIcon({ path }: { path: string }) {
+  if (/Test\.java$|\.spec\.|\.test\./i.test(path)) return <TestTubeDiagonal className="purple" />
+  if (path.endsWith('.java')) return <Coffee className="orange" />
+  if (path.endsWith('.md')) return <FileText className="blue" />
+  return <FileCode2 />
+}
+
+function CommitLine({ commit }: { commit: Commit }) {
+  return <span className="commit-line">
+    <GitCommitHorizontal />
+    <code title={commit.id}>{commit.id.slice(0, 7)}</code>
+    <span>{commit.subject || 'Untitled commit'}</span>
+    <time dateTime={commit.committedAt}>{dateLabel(commit.committedAt)}</time>
+  </span>
+}
+
+function Recommendation({ item, expanded }: { item: Suggestion; expanded: boolean }) {
+  const percent = Math.round(item.together / item.observations * 100)
+  return <details className="recommendation" open={expanded}>
+    <summary>
+      <span className={'meter' + (item.likelyTest ? ' teal' : '')}>
+        <svg viewBox="0 0 44 44" aria-hidden="true">
+          <circle cx="22" cy="22" r="19" />
+          <circle cx="22" cy="22" r="19" pathLength={100} strokeDasharray={percent + ' 100'} />
+        </svg>
+        {percent}%
+      </span>
+      <span className="suggestion-copy">
+        <span className="filename">{item.path}{item.likelyTest && <span className="test-label">Test</span>}</span>
+        <span>Changed with <strong>{item.triggeredBy}</strong> in <strong>{item.together} of {item.observations}</strong> commits</span>
+      </span>
+      <ChevronDown className="chevron" />
+    </summary>
+    <div className="evidence">
+      <h3>Supporting commits</h3>
+      {item.evidence.map(c => <CommitLine commit={c} key={c.id} />)}
+    </div>
+  </details>
+}
+
+function FilePicker({ selected, change, analyze, busy, snapshot }: {
+  selected: string[]; change: (paths: string[]) => void; analyze: () => void; busy: boolean; snapshot: Snapshot
+}) {
+  const [filter, setFilter] = useState('')
+  const [paths, setPaths] = useState<string[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    const controller = new AbortController()
+    setLoading(true)
+    const timer = setTimeout(async () => {
+      try {
+        const rows = await api<{path: string}[]>('files?q=' + encodeURIComponent(filter), undefined, controller.signal)
+        setPaths(rows.map(row => row.path))
+        setError('')
+      } catch (err) {
+        if (!controller.signal.aborted) setError(errorText(err))
+      } finally {
+        if (!controller.signal.aborted) setLoading(false)
+      }
+    }, filter ? 150 : 0)
+    return () => { clearTimeout(timer); controller.abort() }
+  }, [filter, snapshot])
+
+  const toggle = (path: string) => change(selected.includes(path)
+    ? selected.filter(p => p !== path) : [...selected, path])
+  return <section className="panel picker">
+    <div className="section-head">
+      <h2>Changed files</h2>
+      <button type="button" className="link" onClick={() => change([])} disabled={busy || !selected.length}>Clear</button>
+    </div>
+    <div className="search">
+      <Search />
+      <input type="search" aria-label="Filter files" placeholder="Search files…" value={filter}
+             onChange={e => setFilter(e.target.value)} />
+    </div>
+    <div className="file-list" aria-label="Repository files" role="group" aria-busy={loading}>
+      {loading ? <p role="status">Loading files…</p> : error ? <p role="alert">{error}</p>
+        : paths.length === 0 ? <p>No files match this search.</p> : paths.map(path =>
+          <button key={path} aria-pressed={selected.includes(path)} title={path} disabled={busy}
+                  className="file" onClick={() => toggle(path)}>
+            <span className="check">{selected.includes(path) && <Check />}</span>
+            <FileIcon path={path} /><span>{path}</span>
+          </button>)}
+      {paths.length === 200 && <p>Showing the first 200 results. Try a narrower search.</p>}
+    </div>
+    {selected.filter(p => !paths.includes(p)).map(path =>
+      <button disabled={busy} key={path} className="chip" onClick={() => toggle(path)}>{path}<X /></button>)}
+    <div className="picker-action">
+      <span aria-live="polite">{selected.length} of {snapshot.files} selected</span>
+      <button className="primary" disabled={busy || !selected.length} onClick={analyze}>
+        {busy ? 'Working…' : 'Analyze impact'} <ArrowRight />
+      </button>
+    </div>
+  </section>
+}
+
+function CommitHistory({ count, inspect, preview = false }: {
+  count: number; inspect: () => void; preview?: boolean
+}) {
+  const [offset, setOffset] = useState(0)
+  const [rows, setRows] = useState<HistoryRow[]>([])
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(true)
+  const limit = preview ? 3 : 10
+  useEffect(() => {
+    const controller = new AbortController()
+    setLoading(true)
+    api<HistoryRow[]>('commits?limit=' + limit + '&offset=' + offset, undefined, controller.signal)
+      .then(data => { setRows(data); setError('') })
+      .catch(err => { if (!controller.signal.aborted) setError(errorText(err)) })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false) })
+    return () => controller.abort()
+  }, [offset, limit])
+  return <section className="panel history">
+    <div className="section-head">
+      <h2>{preview ? 'Recent commits' : 'Indexed commits'}</h2>
+      {preview && <button className="link" onClick={inspect}>View history <ArrowRight /></button>}
+    </div>
+    {loading ? <p>Loading history…</p> : error ? <p role="alert">{error}</p> :
+      rows.length === 0 ? <p>No eligible commits in this snapshot.</p> :
+        rows.map(c => <details key={c.id}>
+          <summary><CommitLine commit={c} /><span className="file-count">{c.paths.length} {c.paths.length === 1 ? 'file' : 'files'}</span><ChevronDown className="chevron" /></summary>
+          <ul>{c.paths.map(path => <li key={path}><FileIcon path={path} />{path}</li>)}</ul>
+        </details>)}
+    {!preview && count > limit && <div className="pager">
+      <button className="secondary" aria-label="Previous page" disabled={offset === 0} onClick={() => setOffset(offset - limit)}><ChevronLeft /></button>
+      {offset + 1}–{Math.min(offset + limit, count)} of {count}
+      <button className="secondary" aria-label="Next page" disabled={offset + limit >= count} onClick={() => setOffset(offset + limit)}><ChevronRight /></button>
+    </div>}
+  </section>
+}
+
+function ImportDialog({ initial, onImport, close }: {
+  initial: string; onImport: (path: string) => Promise<void>; close: () => void
+}) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [path, setPath] = useState(initial)
+  const [repos, setRepos] = useState<string[]>([])
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+  function dismiss() {
+    // Let the native dialog restore focus to its opener before React removes it.
+    dialog.current?.close()
+    close()
+  }
+  useEffect(() => {
+    const el = dialog.current!
+    el.showModal()
+    api<string[]>('repositories').then(setRepos).catch(err => setError(errorText(err)))
+    return () => el.close()
+  }, [])
+  return <dialog ref={dialog} aria-labelledby="import-title" onCancel={e => { e.preventDefault(); if (!loading) dismiss() }}>
+    <div className="section-head"><h2 id="import-title">Import repository</h2>
+      <button className="icon" aria-label="Close dialog" disabled={loading} onClick={dismiss}><X /></button>
+    </div>
+    <form onSubmit={async e => {
+      e.preventDefault()
+      setError('')
+      setLoading(true)
+      try { await onImport(path.trim()); dismiss() }
+      catch (err) { setError(errorText(err)); setLoading(false) }
+    }}>
+      <p>Choose a checkout under the configured import root. Importing replaces the current snapshot.</p>
+      {repos.length > 0 && <div className="repo-options">{repos.map(repo =>
+        <button type="button" key={repo} className="secondary" disabled={loading} aria-pressed={path === repo}
+                onClick={() => setPath(repo)}><FolderGit2 />{repo}</button>)}</div>}
+      <label htmlFor="path">Repository directory</label>
+      <input id="path" value={path} disabled={loading} onChange={e => setPath(e.target.value)} placeholder="e.g. demo" />
+      {error && <p role="alert">{error}</p>}
+      <button className="primary" disabled={loading || !path.trim()}>{loading ? 'Importing…' : 'Import snapshot'}<ArrowRight /></button>
+    </form>
+  </dialog>
+}
+
+const emptyReports: Record<string, string> = {
+  NO_HISTORY: 'No eligible commits in this repository yet.',
+  INSUFFICIENT_HISTORY: 'The selected files need at least two historical changes to suggest a companion.',
+  NO_MATCHES: 'No other file meets the two-commit minimum for this selection.'
+}
+
+export default function App() {
+  const [snapshot, setSnapshot] = useState<Snapshot>()
+  const [selected, setSelected] = useState<string[]>([])
+  const [report, setReport] = useState<Report>()
+  const [history, setHistory] = useState(false)
+  const [dialog, setDialog] = useState(false)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(true)
+  const [notice, setNotice] = useState('')
+  const repo = snapshot?.meta.repository
+  const revision = snapshot?.meta.revision
+
+  async function load(signal?: AbortSignal) {
+    const current = await api<Snapshot>('snapshot', undefined, signal)
+    const paths = current.meta.revision === '7a03d6ef00a316e870d42a6caf102a190abb29f2' ? ['UserController.java'] : []
+    setSnapshot(current)
+    setSelected(paths)
+    setReport(undefined)
+    if (paths.length) setReport(await api<Report>('impact', { paths }, signal))
+  }
+
+  useEffect(() => {
+    const controller = new AbortController()
+    load(controller.signal)
+      .catch(err => { if (!controller.signal.aborted) setError(errorText(err)) })
+      .finally(() => { if (!controller.signal.aborted) setBusy(false) })
+    return () => controller.abort()
+  }, [])
+
+  async function importRepo(path: string) {
+    setBusy(true)
+    setNotice('')
+    setError('')
+    try {
+      await api('import', { path })
+      await load()
+      setHistory(false)
+      setNotice('Snapshot updated.')
+    } finally { setBusy(false) }
+  }
+
+  async function analyze() {
+    setBusy(true)
+    setError('')
+    setNotice('')
+    try { setReport(await api<Report>('impact', { paths: selected })) }
+    catch (err) { setError(errorText(err)) }
+    finally { setBusy(false) }
+  }
+
+  function navigate(toHistory: boolean) {
+    setHistory(toHistory)
+    setNotice('')
+    window.scrollTo(0, 0)
+  }
+
+  return <>
+    <header><div className="wrap topbar">
+      <div className="brand"><img src="/gitimpact.svg" alt="" />GitImpact</div>
+      <nav aria-label="Workspace">
+        <button aria-current={!history ? 'page' : undefined} onClick={() => navigate(false)}><Network />Impact report</button>
+        <button aria-current={history ? 'page' : undefined} onClick={() => navigate(true)}><History />Commit history</button>
+      </nav>
+      <button className="secondary import" onClick={() => setDialog(true)} disabled={busy}><Plus />Import repository</button>
+    </div></header>
+
+    <main className="wrap">
+      <div className="title-row">
+        <div><h1>{history ? 'Commit history' : 'Change impact'}</h1>
+          <p>{history ? 'Browse the commits behind this snapshot.' : 'Select changed files to find related code and tests worth reviewing.'}</p>
+        </div>
+        {repo && <button className="secondary refresh" disabled={busy}
+          onClick={() => importRepo(repo).catch(err => setError(errorText(err)))}><RefreshCw />Refresh</button>}
+      </div>
+      {error && <p role="alert">{error}</p>}
+      {snapshot && repo ? <>
+        <div className="repo-bar">
+          <strong><FolderGit2 />{repo}</strong>
+          <code title={revision}><GitCommitHorizontal />{revision?.slice(0, 8)}</code>
+          <span><History />{snapshot.commits} commits</span><span><Files />{snapshot.files} files</span>
+          <span className="status" role="status">{notice || 'Indexed'}</span>
+        </div>
+        {!history && <div className="workspace">
+          <FilePicker key={revision} selected={selected} snapshot={snapshot} busy={busy} analyze={analyze}
+            change={paths => { setSelected(paths); setReport(undefined); setNotice(''); setError('') }} />
+          <section className="panel results" aria-live="polite">
+            <div className="section-head"><h2>Suggested files {report && <span className="count">{report.suggestions.length}</span>}</h2>
+              <span className="legend">Co-change rate</span>
+            </div>
+            {report?.suggestions.length ? report.suggestions.map((item, i) =>
+              <Recommendation key={item.path} item={item} expanded={i === 0} />)
+              : <div className="empty"><Network />
+                <h2>{report ? 'No suggestions' : selected.length ? 'Ready to analyze' : 'Choose changed files'}</h2>
+                <p>{report ? emptyReports[report.outcome] ?? 'No matching history.' :
+                  selected.length ? 'Run the analysis to see related files and supporting commits.' :
+                    'Select one or more files to see which paths changed together.'}</p>
+              </div>}
+            <aside><Info />Suggestions reflect past co-changes and may not be necessary for this change.</aside>
+          </section>
+        </div>}
+        <CommitHistory key={String(history) + revision + snapshot.meta.imported_at}
+          count={snapshot.commits} preview={!history} inspect={() => navigate(true)} />
+      </> : <section className="panel empty">
+        <FolderOpen />
+        <h2>{busy ? 'Loading workspace…' : error ? 'Workspace unavailable' : 'Import your first checkout'}</h2>
+        {!busy && <button className="primary" onClick={() => error ? window.location.reload() : setDialog(true)}>
+          {error ? 'Retry connection' : 'Choose repository'}</button>}
+      </section>}
+    </main>
+    {dialog && <ImportDialog initial={repo ?? ''} onImport={importRepo} close={() => setDialog(false)} />}
+  </>
+}

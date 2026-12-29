@@ -1,21 +1,21 @@
 # Troubleshooting
 
-## API does not start
+## The dashboard does not open
 
-Run docker compose up --build from the repository root. Check that port 5432 is free and that PostgreSQL is healthy before opening the web app. To use another database, set DB_URL, DB_USER, and DB_PASSWORD.
+Start Docker Desktop. From the project root, run `docker compose ps` and `docker compose logs --tail=50 server postgres`. Check that ports 8080 and 5432 are available. Once PostgreSQL is healthy, allow a few seconds for Spring Boot to start. Open [the health endpoint](http://127.0.0.1:8080/api/health) and [the dashboard](http://127.0.0.1:8080/).
 
-## Import is rejected
+If a JAR or `web/dist` is missing, follow the [build steps](../README.md#run-locally). The Docker image copies both outputs. After edits, rebuild the affected outputs and run `docker compose up -d --build --wait`. For frontend development, keep the API running and use `npm.cmd --prefix web run dev`. Vite proxies API requests from port 5173 to 8080.
 
-The server accepts only an existing Git checkout below GITIMPACT_IMPORT_ROOT. Set that variable to a parent directory and pass a path inside it. Symlinks that resolve outside the root are rejected intentionally.
+## No repositories appear
 
-## Empty report
+The default read-only import mount is `.gitimpact-local`. Create the [demo](../README.md#open-the-dashboard), or set `$env:GITIMPACT_IMPORT_ROOT` to a dedicated parent of trusted checkouts and recreate the server with `docker compose up -d --force-recreate server`. Import a relative directory such as `demo`, or use `.` when the mount is a repository. The picker shows up to 200 immediate children. Enter deeper directories manually.
 
-An empty report can mean no staged files, no qualifying history, insufficient joint support, ignored paths, or no companion still present at the selected revision. It never proves the change is complete.
+Only standalone Git checkouts with a local `.git` directory are supported. Use the evaluation CLI for bare repositories. Avoid linked worktrees, shared Git object stores, symlink escapes and shallow clones. On failure the previous snapshot remains available. A successful import replaces it. Use **Refresh** to reimport HEAD after commits.
 
-## Dashboard cannot reach the API
+## The results differ from the CLI
 
-Start the API on port 8080 and the Vite app on port 5173. The Vite development proxy forwards /api requests to the local API. Refresh the browser after importing a snapshot.
+The CLI checks staged paths. The dashboard analyzes the selected paths at an imported revision. Compare both the revision and path list. Newly staged files may be absent from the snapshot. An empty report may reflect insufficient history, ignored paths or no surviving companions. Continue normal code review.
 
-## CI workflow behavior
+## The PR report is empty
 
-The workflow is advisory and PR-only. It uses the merge base as the history cutoff, builds the trusted base revision, and continues after tool failures so recommendations cannot block a pull request. It does not push, comment, schedule, or use secrets.
+Fetch both complete histories. Ensure the base revision already includes the CLI and workflow. The workflow runs on pull request events, uses read-only content access and publishes a job summary. The command uses history through the merge base. See the [local test](DEMO.md#verify-locally) before using it on GitHub.

@@ -1,12 +1,34 @@
 # Five-minute GitImpact demo
 
-1. Build with mvn -B -ntp clean verify.
-2. Generate the deterministic fixture with java -cp cli/target/gitimpact.jar examples/CreateDemo.java .gitimpact-local/demo.
-3. Stage only UserController.java and run the CLI. Point out UserService.java at 4/5 and UserControllerTest.java at 3/5 with supporting commits.
-4. Start PostgreSQL and the API with docker compose up --build; run the web app with cd web && npm ci && npm run dev. Import a checkout under the configured import root, select the controller and expand evidence.
-5. Select UserService.java too and rerun. It disappears because selected inputs are excluded.
-6. Close with the pinned evaluate --csv command and the benchmark table. State that co-commits are a proxy, not prevented-bug measurements.
+Follow the [local setup](../README.md#open-the-dashboard) once before presenting. Keep Docker Desktop running. The demo repository has six commits and five eligible changes because the root has no parent.
 
-## Release checks
+## Walkthrough
 
-Java and CLI checks are recorded in PROGRESS.md. Web TypeScript, PostgreSQL and browser checks require their runtimes and must be recorded as unverified when unavailable. The workflow is PR-only, read-only, and advisory. It does not push, comment, schedule, or fail the pull request.
+1. Run `git --no-optional-locks -C .gitimpact-local/demo status --short`. The generator stages the controller and leaves the service edit unstaged.
+2. Run `java -jar cli/target/gitimpact.jar check --repo .gitimpact-local/demo`. The service changed with the controller in four of five eligible commits. The test changed with it in three. Both meet the two-commit minimum.
+3. Open [the dashboard](http://127.0.0.1:8080/). Choose **Import repository → demo → Import snapshot** if needed. Expand the test suggestion. Open **Commit history** and expand **Validate user IDs** to see the three paths together. Compare with the [desktop](dashboard.png) and [mobile](mobile.png) screenshots.
+4. In **Impact report**, select the service as well and choose **Analyze impact**. Only the test remains, linked to the service in three of four commits. Clear the selection and analyze `Preferences.java` to demonstrate limited history.
+5. Show the [benchmark](../benchmarks/README.md). Across five repositories, co-change beat popularity on three and lost on two. These metrics describe historical co-edits. They cannot measure prevented bugs.
+
+## Verify locally
+
+From the root, run `mvn.cmd -B -ntp clean verify` to build the JARs and run unit and packaged integration tests. The [two-branch test](../cli/src/test/java/dev/gitimpact/cli/GitImpactIT.java) creates an isolated repository, diverges the base and head, verifies the merge base, excludes a deletion and checks an invalid revision. To review an existing branch, use `java -jar cli/target/gitimpact.jar pr --repo . --base main --head HEAD`. A base containing only a root commit produces an advisory about insufficient history.
+
+With Chrome installed, the dashboard running and **demo** imported, run the browser tests from the project root.
+
+```powershell
+npm.cmd --prefix web test
+npm.cmd --prefix web run test:e2e
+```
+
+The suite checks keyboard controls, narrow screens, import restrictions, search, impact, pagination and automated WCAG A/AA rules. It expects the demo and reimports it. Screenshots go to `web/test-results`. Set `PLAYWRIGHT_CHANNEL` to `msedge` for an installed Edge browser.
+
+An optional sixth test uses a normal checkout at `.gitimpact-local/gson` pinned to `e44a74aa314719656369f5f6773fe0d358f8a8cd`. It changes the active snapshot temporarily, then restores the demo.
+
+```powershell
+$env:GITIMPACT_TEST_GSON = '1'
+npm.cmd --prefix web run test:e2e
+Remove-Item Env:GITIMPACT_TEST_GSON
+```
+
+See [the tracker](../PROGRESS.md) for the environment, results and remaining live CI check.
