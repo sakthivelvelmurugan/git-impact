@@ -52,11 +52,13 @@ public class ApiController {
 
     @PostMapping("/import")
     public ApiModels.ImportResponse importRepo(@RequestBody ApiModels.ImportRequest request) throws IOException {
+        if (request == null) throw new IllegalArgumentException("Request body is required.");
         return snapshots.importRepository(request);
     }
 
     @PostMapping("/impact")
     public ImpactReport impact(@RequestBody ApiModels.ImpactRequest request) {
+        if (request == null) throw new IllegalArgumentException("Request body is required.");
         return snapshots.impact(request.paths());
     }
 
