@@ -54,7 +54,7 @@ public final class CoChangeEngine {
                 // Include solo edits in the denominator, even when no companion survives.
                 observations.merge(input, 1, Integer::sum);
                 for (String candidate : change.paths()) {
-                    if (!selected.contains(candidate) && !deleted.contains(candidate)
+                    if (!inputs.contains(candidate) && !deleted.contains(candidate)
                             && history.files().contains(candidate) && !PathRules.ignored(candidate)) {
                         pairs.computeIfAbsent(new Pair(input, candidate), k -> new Support())
                                 .record(change.commit());
