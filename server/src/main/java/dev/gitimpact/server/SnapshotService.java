@@ -126,7 +126,9 @@ public class SnapshotService {
         if (!files.containsAll(input)) {
             throw new IllegalArgumentException("Some files are missing from the current snapshot. Refresh the page.");
         }
-        String revision = db.queryForObject("select revision from gi_meta", String.class);
+        String revision = db.query("select revision from gi_meta",
+                (rs, row) -> rs.getString(1)).stream().findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Import a repository before analyzing impact."));
         return engine.analyze(new History(revision, changes(0, Integer.MAX_VALUE), files), Set.copyOf(input));
     }
 }
