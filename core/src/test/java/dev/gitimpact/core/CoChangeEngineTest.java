@@ -78,6 +78,12 @@ class CoChangeEngineTest {
     }
 
     @Test
+    void ignoredSelectedPathCannotReappearAsARecommendation() {
+        History history = history("A a/package-lock.json", "A a/package-lock.json");
+        assertEquals(List.of(), paths(engine.analyze(history, Set.of("A", "a/package-lock.json"))));
+    }
+
+    @Test
     void distinguishesEmptyInsufficientAndUnrelatedHistory() {
         assertEquals(Outcome.NO_CHANGES, engine.analyze(history(), Set.of()).outcome());
         assertEquals(Outcome.NO_HISTORY, engine.analyze(history(), Set.of("A")).outcome());
