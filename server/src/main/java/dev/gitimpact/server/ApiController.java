@@ -13,6 +13,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api")
 public class ApiController {
+    private static final int MAX_PAGE_SIZE = 200;
     private final SnapshotService snapshots;
 
     public ApiController(SnapshotService snapshots) {
