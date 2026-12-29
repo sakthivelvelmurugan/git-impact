@@ -6,6 +6,8 @@
 
 **December 30 follow-up pass** — Hardened the impact API for a direct request before import: it now returns a clear client-facing “Import a repository before analyzing impact” validation error instead of leaking an empty-query database exception. This was committed on the review branch. No cloud shell/runtime was available to execute the new test or rerun Maven, Compose/PostgreSQL, npm, browser, or hosted Actions checks.
 
+**December 30 REST hardening pass** — Added explicit validation for JSON `null` bodies on import and impact endpoints, preventing null dereferences and keeping malformed requests on the documented 400-level path. Saved on `gitimpact/mvp`. Runtime verification remains blocked by unavailable Maven, Docker/PostgreSQL, npm, browser, and hosted Actions environments.
+
 **Next action** — Continue on `gitimpact/mvp` in the private repository `sakthivelvelmurugan/git-impact`. The requested work windows are December 29, 30 and 31 from 1:32 AM to 6:32 AM IST. Complete the entire [MVP](IMPLEMENTATION_PLAN.md) as early as possible. Work across all remaining milestones as dependencies allow. The dates in the plan and table below indicate the original estimates only. Aim to save the final verified handoff by 6:20 AM IST on December 31, ahead of the 6:32 AM IST deadline. Use included plan capacity and free resources only. Do not initiate purchases, trigger hosted CI, deploy or merge. Record unexecuted checks and blockers explicitly.
 
 **Starting state** — Gate A began in an empty local Git repository. Build outputs, the example checkout and the public benchmark checkout are ignored by Git. In a fresh workspace, build the CLI and regenerate the fixture using the [quickstart](README.md). The pinned public benchmark revision is recorded below.
