@@ -112,3 +112,35 @@ Resume/release checks: run mvn -B -ntp clean verify, docker compose up --build, 
 - Added visible dashboard loading states for file indexing, filtering, import, and impact analysis, with aria-busy/status messaging and a clear no-results state.
 - Added architecture/security decisions, troubleshooting guidance, a five-minute demo reference, and a 90-second recruiter walkthrough with three evidence-linked résumé bullets.
 - These changes were saved without claiming browser or TypeScript execution; Maven, Docker/PostgreSQL, and browser tooling remain unavailable in the environment.
+
+
+## Release handoff checkpoint - December 29, 2026
+
+Review branch: gitimpact/mvp
+Handoff commit: this checkpoint
+
+### Implemented
+
+- Shared Java 21 recommendation engine, JGit history reader, staged CLI, evaluation command, fixture, benchmark report and CSV.
+- Spring Boot/JDBC/PostgreSQL server module with bounded transactional import, pagination, file search, impact API, real-path containment and symlink/traversal regression tests.
+- React/TypeScript dashboard with multi-selection, evidence expansion, responsive layout, focus styling, status messaging, loading states, and advisory wording.
+- Merge-base-aware PR command and PR-only read-only workflow that builds trusted base code, escapes summary text, and never executes PR source.
+- Compose setup, architecture/security notes, troubleshooting guide, five-minute demo, recruiter walkthrough, and résumé bullets.
+
+### Previously tested and retained
+
+The branch preserves the earlier recorded CLI verification: 31 Maven tests, controlled 4/5 and 3/5 fixture behavior, CLI state preservation, two identical packaged evaluations, and the five-repository benchmark. Those results are attributed to the earlier engine version and were not retuned.
+
+### Not executed in this cloud environment
+
+Maven clean verification, PostgreSQL/Compose integration, npm/TypeScript build, browser walkthrough, two-branch local PR simulation, and live GitHub Actions run. Java 21, Git, and Node/npm were detected; Maven, Docker, PostgreSQL, and browser automation were unavailable. No screenshot was captured. These checks remain open and are not represented as passing.
+
+### Reviewer commands
+
+- mvn -B -ntp clean verify
+- docker compose up --build
+- cd web && npm ci && npm run build
+- Follow docs/DEMO.md for the fixture, dashboard, and two-branch PR simulation.
+- Inspect .github/workflows/gitimpact-pr.yml before enabling remote Actions.
+
+No changes were made to main, no PR was opened, no deployment or hosted CI run was triggered, and no paid resource was used.
