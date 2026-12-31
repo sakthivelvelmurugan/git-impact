@@ -59,6 +59,47 @@ class GitImpactIT {
     }
 
     @Test
+    void prUsesTheCommonAncestorAndExcludesDeletedFiles() throws Exception {
+        Path repo = Path.of(run(temp, 0, JAVA, "-Djava.io.tmpdir=" + temp, "-cp", JAR, DEMO).strip());
+        git(repo, "config", "user.name", "Demo");
+        git(repo, "config", "user.email", "demo@example.org");
+        git(repo, "switch", "-c", "feature");
+        git(repo, "commit", "--no-gpg-sign", "-m", "PR change");
+        git(repo, "switch", "main");
+        Files.writeString(repo.resolve("UserController.java"), "base edit");
+        git(repo, "commit", "--no-gpg-sign", "-am", "Base changed after branching");
+
+        String before = state(repo);
+        String report = run(repo, 0, JAVA, "-jar", JAR, "pr", "--base", "main", "--head", "feature");
+        assertEquals(before, state(repo));
+        assertTrue(report.contains("History cutoff: " + HEAD.substring(0, 12)), report);
+        assertTrue(report.contains("UserController.java in 4/5 commits"), report);
+        assertTrue(report.contains("UserController.java in 3/5 commits"), report);
+        assertFalse(report.contains("Staged changes"), report);
+
+        git(repo, "switch", "feature");
+        git(repo, "rm", "UserService.java");
+        git(repo, "commit", "--no-gpg-sign", "-m", "Remove service");
+        String removed = run(repo, 0, JAVA, "-jar", JAR, "pr", "--base", "main");
+        assertFalse(removed.contains("UserService.java"), removed);
+        assertTrue(removed.contains("UserControllerTest.java"), removed);
+        assertTrue(run(repo, 2, JAVA, "-jar", JAR, "pr", "--base", "missing").contains("Invalid PR input"));
+    }
+
+    @Test
+    void evaluatesAPinnedRevisionWithoutIncludingLaterEdits() throws Exception {
+        Path repo = Path.of(run(temp, 0, JAVA, "-Djava.io.tmpdir=" + temp, "-cp", JAR, DEMO).strip());
+        String tip = git(repo, "rev-parse", "HEAD~1").strip();
+        String cutoff = git(repo, "rev-parse", "HEAD~2").strip();
+        String csv = run(repo, 0, JAVA, "-jar", JAR, "evaluate", "--revision", tip, "--csv");
+        assertEquals(2, csv.lines().count());
+        assertTrue(csv.contains(tip + "," + cutoff + ",3,1,1,3,1.00000000,"), csv);
+        assertTrue(run(repo, 2, JAVA, "-jar", JAR, "evaluate").contains("No multi-file"));
+        assertTrue(run(repo, 2, JAVA, "-jar", JAR, "evaluate", "--revision", "invalid")
+                .contains("full commit ID"));
+    }
+
+    @Test
     void distinguishesNewUntrackedIntentToAddAndFirstStagedFile() throws Exception {
         Path repo = Files.createDirectory(temp.resolve("new checkout"));
         git(repo, "init", "-q");

@@ -1,0 +1,35 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: gitimpact
+      POSTGRES_USER: gitimpact
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-gitimpact}
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: [gitimpact-pg:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gitimpact -d gitimpact"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  server:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/gitimpact
+      DB_USER: gitimpact
+      DB_PASSWORD: ${DB_PASSWORD:-gitimpact}
+      GITIMPACT_IMPORT_ROOT: /imports
+      SERVER_ADDRESS: 0.0.0.0
+    ports: ["127.0.0.1:8080:8080"]
+    volumes:
+      - type: bind
+        source: ${GITIMPACT_IMPORT_ROOT:-./.gitimpact-local}
+        target: /imports
+        read_only: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+volumes:
+  gitimpact-pg:

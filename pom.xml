@@ -5,13 +5,14 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>dev.gitimpact</groupId>
   <artifactId>gitimpact-parent</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
+  <version>0.1.0</version>
   <packaging>pom</packaging>
 
   <modules>
     <module>core</module>
     <module>git</module>
     <module>cli</module>
+    <module>server</module>
   </modules>
 
   <properties>

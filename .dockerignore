@@ -1,0 +1,8 @@
+**
+!server/
+!server/Dockerfile
+!server/target/
+!server/target/server-*.jar
+!web/
+!web/dist/
+!web/dist/**

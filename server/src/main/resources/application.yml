@@ -1,0 +1,17 @@
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/gitimpact}
+    username: ${DB_USER:gitimpact}
+    password: ${DB_PASSWORD:gitimpact}
+  sql:
+    init:
+      mode: always
+  web:
+    resources:
+      static-locations: file:./public/,file:./web/dist/,classpath:/static/
+gitimpact:
+  import-root: ${GITIMPACT_IMPORT_ROOT:.gitimpact-local}
+server:
+  address: ${SERVER_ADDRESS:127.0.0.1}
+  error:
+    include-message: never
