@@ -1,6 +1,6 @@
 # Five-minute GitImpact demo
 
-Follow the [local setup](../README.md#open-the-dashboard) once before presenting. Keep Docker Desktop running. The demo repository has six commits and five eligible changes because the root has no parent.
+Follow the [local setup](../README.md#open-the-dashboard) once before presenting. On Windows, check the native server with `.\scripts\gitimpact.ps1 status`. The demo repository has six commits and five eligible changes because the root has no parent.
 
 ## Walkthrough
 
@@ -12,9 +12,17 @@ Follow the [local setup](../README.md#open-the-dashboard) once before presenting
 
 ## Verify locally
 
-From the root, run `mvn.cmd -B -ntp clean verify` to build the JARs and run unit and packaged integration tests. The [two-branch test](../cli/src/test/java/dev/gitimpact/cli/GitImpactIT.java) creates an isolated repository, diverges the base and head, verifies the merge base, excludes a deletion and checks an invalid revision. To review an existing branch, use `java -jar cli/target/gitimpact.jar pr --repo . --base main --head HEAD`. A base containing only a root commit produces an advisory about insufficient history.
+Stop the native app before rebuilding on Windows. Run `.\scripts\gitimpact.ps1 start -Build` to run the Maven tests, package the JARs, build the frontend and start both services. The [two-branch test](../cli/src/test/java/dev/gitimpact/cli/GitImpactIT.java) creates an isolated repository, diverges the base and head, verifies the merge base, excludes a deletion and checks an invalid revision. To review an existing branch, use `java -jar cli/target/gitimpact.jar pr --repo . --base main --head HEAD`. A base containing only a root commit produces an advisory about insufficient history.
 
-With Chrome installed, the dashboard running and **demo** imported, run the browser tests from the project root.
+With Chrome installed and the dashboard running, you can test the first import on an empty database. This test refuses to replace a populated snapshot.
+
+```powershell
+$env:GITIMPACT_TEST_EMPTY = '1'
+npm.cmd --prefix web run test:e2e -- first-import.spec.ts
+Remove-Item Env:GITIMPACT_TEST_EMPTY
+```
+
+Once **demo** is imported, run the regression suite from the project root.
 
 ```powershell
 npm.cmd --prefix web test
@@ -23,7 +31,7 @@ npm.cmd --prefix web run test:e2e
 
 The suite checks keyboard controls, narrow screens, import restrictions, search, impact, pagination and automated WCAG A/AA rules. It expects the demo and reimports it. Screenshots go to `web/test-results`. Set `PLAYWRIGHT_CHANNEL` to `msedge` for an installed Edge browser.
 
-An optional sixth test uses a normal checkout at `.gitimpact-local/gson` pinned to `e44a74aa314719656369f5f6773fe0d358f8a8cd`. It changes the active snapshot temporarily, then restores the demo.
+An optional test uses a normal checkout at `.gitimpact-local/gson` pinned to `e44a74aa314719656369f5f6773fe0d358f8a8cd`. It changes the active snapshot temporarily, then restores the demo.
 
 ```powershell
 $env:GITIMPACT_TEST_GSON = '1'

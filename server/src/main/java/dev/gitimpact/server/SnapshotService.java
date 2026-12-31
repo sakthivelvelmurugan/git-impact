@@ -32,8 +32,9 @@ public class SnapshotService {
     public List<String> repositories() throws IOException {
         if (!Files.isDirectory(root)) return List.of();
         var result = new ArrayList<String>();
-        if (PathGuard.isCheckout(root)) result.add(".");
-        try (var children = Files.list(root)) {
+        Path realRoot = root.toRealPath();
+        if (PathGuard.isCheckout(realRoot)) result.add(".");
+        try (var children = Files.list(realRoot)) {
             children.filter(PathGuard::isCheckout).map(p -> p.getFileName().toString())
                     .sorted().limit(200).forEach(result::add);
         }
@@ -122,13 +123,13 @@ public class SnapshotService {
         if (input == null || input.isEmpty() || input.stream().anyMatch(p -> p == null || p.isBlank())) {
             throw new IllegalArgumentException("Select one or more indexed files.");
         }
+        String revision = db.query("select revision from gi_meta",
+                (rs, row) -> rs.getString(1)).stream().findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Import a repository before analyzing impact."));
         var files = new HashSet<>(db.queryForList("select path from gi_files", String.class));
         if (!files.containsAll(input)) {
             throw new IllegalArgumentException("Some files are missing from the current snapshot. Refresh the page.");
         }
-        String revision = db.query("select revision from gi_meta",
-                (rs, row) -> rs.getString(1)).stream().findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Import a repository before analyzing impact."));
         return engine.analyze(new History(revision, changes(0, Integer.MAX_VALUE), files), Set.copyOf(input));
     }
 }

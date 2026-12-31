@@ -10,7 +10,11 @@
 
 ## Local trust boundary
 
-Use trusted checkouts on a single-user machine. Compose publishes the server and PostgreSQL on IPv4 loopback. The import root defaults to `.gitimpact-local`, mounted read-only at `/imports`. The API resolves real paths, enforces containment and requires a checkout with its own Git directory. The server has no authentication. Keep it private and restrict the mount to repositories you intend to expose to the app. The default database credentials are for local development.
+Use trusted checkouts on a single-user machine. The server binds to loopback and has no login screen. Keep it private. The import root defaults to `.gitimpact-local`. The API requires relative directories, verifies real paths and accepts only a checkout with its own Git directory and object storage.
+
+On Windows, [the native launcher](../scripts/gitimpact.ps1) starts PostgreSQL 16 on `127.0.0.1:55432`. An isolated cluster lives in the ignored `.gitimpact-runtime` folder. The launcher verifies the archive checksum before unpacking it, generates random credentials, and encrypts them with Windows DPAPI. [Database setup](../scripts/SetupDatabase.java) creates a separate application role using the JDBC driver packaged in the server JAR. Spring receives only the application credential. The launcher uses the saved process ID and a per-launch identifier when stopping the server.
+
+The optional Compose configuration has its own database volume and development credentials. It mounts the import root read-only at `/imports` and publishes the database on `127.0.0.1:5432`.
 
 Scoring uses paths and commit metadata. Commit subjects and filenames may contain sensitive details. The browser renders them as text. The CLI neutralizes control characters. The pull request workflow checks out the base, fetches head objects, and uses an indented code block in the job summary. The workflow has read-only repository contents permission and no write or comment steps.
 

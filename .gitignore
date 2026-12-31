@@ -5,6 +5,7 @@ playwright-report/
 *.tsbuildinfo
 dist/
 .gitimpact-local/
+.gitimpact-runtime/
 .idea/
 *.iml
 .classpath

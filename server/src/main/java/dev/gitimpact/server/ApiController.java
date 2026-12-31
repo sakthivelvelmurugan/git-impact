@@ -1,12 +1,14 @@
 package dev.gitimpact.server;
 
 import dev.gitimpact.core.ImpactReport;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.io.IOException;
+import java.nio.file.InvalidPathException;
 import java.util.List;
 import java.util.Map;
 
@@ -65,6 +67,9 @@ public class ApiController {
     @ExceptionHandler(IllegalArgumentException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     Map<String, String> badInput(IllegalArgumentException e) {
+        if (e instanceof InvalidPathException) {
+            return Map.of("error", "Enter a valid repository directory.");
+        }
         return Map.of("error", e.getMessage());
     }
 
@@ -78,5 +83,11 @@ public class ApiController {
     @ResponseStatus(HttpStatus.UNPROCESSABLE_ENTITY)
     Map<String, String> unreadable() {
         return Map.of("error", "Cannot read the repository or revision. Check the Git checkout.");
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    @ResponseStatus(HttpStatus.UNPROCESSABLE_ENTITY)
+    Map<String, String> snapshotRejected() {
+        return Map.of("error", "Could not save the import. Your previous snapshot is unchanged.");
     }
 }

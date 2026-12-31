@@ -55,6 +55,28 @@ test('rejects unsafe imports and reloads the demo without duplicate commits', as
   await expect(page.getByText('80%', { exact: true })).toBeVisible()
 })
 
+test('completing a refresh keeps the history view selected', async ({ page }) => {
+  let resume!: () => void
+  const pending = new Promise<void>(resolve => { resume = resolve })
+  await page.route('**/api/import', async route => {
+    await pending
+    await route.continue()
+  })
+  const refresh = page.getByRole('button', { name: 'Refresh' })
+  await refresh.click()
+  await expect(refresh).toBeDisabled()
+  try {
+    await page.getByRole('button', { name: 'View history' }).click()
+    await expect(page.getByRole('heading', { name: 'Commit history' })).toBeVisible()
+  } finally { resume() }
+  await expect(refresh).toBeEnabled()
+  await expect(page.getByRole('heading', { name: 'Commit history' })).toBeVisible()
+  await expect(page.locator('.history details')).toHaveCount(5)
+  await refresh.click()
+  await expect(refresh).toBeEnabled()
+  await expect(page.locator('.history details')).toHaveCount(5)
+})
+
 test('narrow-screen layout keeps report and history reachable', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 })
   await expect(page.locator('body')).toBeVisible()
@@ -75,6 +97,51 @@ test('paginates the indexed history and rejects invalid impact input', async ({ 
   expect(await files.json()).toEqual([{ path: 'UserControllerTest.java' }])
   const response = await request.post('/api/impact', { data: { paths: [] } })
   expect(response.status()).toBe(400)
+})
+
+test('bounds history pages and preserves the snapshot on malformed input', async ({ request }) => {
+  const before = await (await request.get('/api/snapshot')).json()
+  for (const query of ['offset=-1', 'limit=0', 'limit=201', 'limit=invalid']) {
+    expect((await request.get('/api/commits?' + query)).status()).toBe(400)
+  }
+  const commits = await request.get('/api/commits?limit=200')
+  expect((await commits.json())[1].paths).toEqual([
+    'UserController.java', 'UserControllerTest.java', 'UserService.java'
+  ])
+  expect(await (await request.get('/api/commits?offset=5')).json()).toEqual([])
+  for (const route of ['impact', 'import']) {
+    const response = await request.post('/api/' + route, {
+      headers: { 'Content-Type': 'application/json' }, data: 'null'
+    })
+    expect(response.status()).toBe(400)
+  }
+  for (const path of ['..', 'demo/.git', 'missing', 'demo\u0000invalid']) {
+    const rejected = await request.post('/api/import', { data: { path } })
+    expect(rejected.status()).toBe(400)
+    expect((await rejected.json()).error).not.toContain('\u0000')
+  }
+  const invalidRevision = await request.post('/api/import', { data: { path: 'demo', revision: 'f'.repeat(40) } })
+  expect(invalidRevision.status()).toBe(422)
+  expect(await (await request.get('/api/snapshot')).json()).toEqual(before)
+})
+
+test('returns the ordered CLI evidence and excludes all selected files', async ({ request }) => {
+  const controller = 'UserController.java'
+  const service = 'UserService.java'
+  const impact = async (paths: string[]) => {
+    const response = await request.post('/api/impact', { data: { paths } })
+    expect(response.ok()).toBe(true)
+    return (await response.json()).suggestions
+  }
+  const results = await impact([controller])
+  expect(results).toHaveLength(2)
+  expect(results[0]).toMatchObject({ path: service, triggeredBy: controller, together: 4, observations: 5 })
+  expect(results[0].evidence.map((c: { id: string }) => c.id.slice(0, 12)))
+    .toEqual(['d557d25b2f69', 'df7d1e073bbf', '498b2c44454c'])
+  expect(results[1]).toMatchObject({ path: 'UserControllerTest.java', likelyTest: true, together: 3, observations: 5 })
+  const both = await impact([controller, service])
+  expect(both).toHaveLength(1)
+  expect(both[0]).toMatchObject({ path: 'UserControllerTest.java', triggeredBy: service, together: 3, observations: 4 })
 })
 
 test('keyboard focus and automated accessibility checks cover the report and import dialog', async ({ page }) => {

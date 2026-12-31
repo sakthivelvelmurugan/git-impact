@@ -217,14 +217,15 @@ export default function App() {
     return () => controller.abort()
   }, [])
 
-  async function importRepo(path: string) {
+  async function importRepo(path: string, showReport = true) {
     setBusy(true)
     setNotice('')
     setError('')
     try {
       await api('import', { path })
       await load()
-      setHistory(false)
+      // Refresh can finish after the user has moved to a different view.
+      if (showReport) setHistory(false)
       setNotice('Snapshot updated.')
     } finally { setBusy(false) }
   }
@@ -260,7 +261,7 @@ export default function App() {
           <p>{history ? 'Browse the commits behind this snapshot.' : 'Select changed files to find related code and tests worth reviewing.'}</p>
         </div>
         {repo && <button className="secondary refresh" disabled={busy}
-          onClick={() => importRepo(repo).catch(err => setError(errorText(err)))}><RefreshCw />Refresh</button>}
+          onClick={() => importRepo(repo, false).catch(err => setError(errorText(err)))}><RefreshCw />Refresh</button>}
       </div>
       {error && <p role="alert">{error}</p>}
       {snapshot && repo ? <>

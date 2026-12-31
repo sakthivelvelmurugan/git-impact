@@ -19,6 +19,9 @@ class PathGuardTest {
         Path checkout = Files.createDirectory(root.resolve("repo"));
         Path outside = Files.createDirectory(temp.resolve("outside"));
         assertEquals(checkout.toRealPath(), PathGuard.resolve(root, Path.of("repo")));
+        assertEquals(root.toRealPath(), PathGuard.resolve(root, Path.of(".")));
+        assertThrows(IllegalArgumentException.class, () -> PathGuard.resolve(root, checkout.toAbsolutePath()));
+        assertThrows(IllegalArgumentException.class, () -> PathGuard.resolve(root, Path.of("repo/../../outside")));
         assertThrows(IllegalArgumentException.class, () -> PathGuard.resolve(root, Path.of("../outside")));
         assertThrows(IllegalArgumentException.class, () -> PathGuard.resolve(root, outside));
         assertThrows(IllegalArgumentException.class, () -> PathGuard.resolve(root, Path.of("missing")));
@@ -38,14 +41,38 @@ class PathGuardTest {
     }
 
     @Test
-    void rejectsSymlinkEscapesWhenSupported() throws IOException {
+    void rejectsDirectoriesWithoutLocalGitObjects() throws IOException {
+        Path folder = Files.createDirectory(temp.resolve("incomplete"));
+        Path git = Files.createDirectory(folder.resolve(".git"));
+        Files.writeString(git.resolve("HEAD"), "ref: refs/heads/main");
+        assertFalse(PathGuard.isCheckout(folder));
+    }
+
+    @Test
+    void rejectsDirectoryLinkEscapesInDiscoveryAndImport() throws Exception {
         Path root = Files.createDirectory(temp.resolve("root"));
         Path outside = Files.createDirectory(temp.resolve("outside"));
+        Files.createDirectories(outside.resolve(".git/objects"));
+        Files.writeString(outside.resolve(".git/HEAD"), "ref: refs/heads/main");
+        assertTrue(PathGuard.isCheckout(outside));
+        Path link = root.resolve("linked");
         try {
-            Files.createSymbolicLink(root.resolve("linked"), outside);
+            Files.createSymbolicLink(link, outside);
         } catch (UnsupportedOperationException | IOException e) {
-            assumeTrue(false, "Symbolic links unavailable on this machine: " + e.getMessage());
+            // Standard Windows accounts may create directory junctions without symlink privileges.
+            assumeTrue(System.getProperty("os.name").startsWith("Windows"), e.getMessage());
+            var builder = new ProcessBuilder("powershell.exe", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden",
+                    "-Command", "$ErrorActionPreference='Stop'; $target = Get-Item -LiteralPath ../outside; "
+                    + "New-Item -ItemType Junction -Path linked -Target $target.FullName | Out-Null")
+                    .directory(root.toFile()).redirectErrorStream(true);
+            var process = builder.start();
+            assertEquals(0, process.waitFor(), new String(process.getInputStream().readAllBytes()));
         }
-        assertThrows(IllegalArgumentException.class, () -> PathGuard.resolve(root, Path.of("linked")));
+        try {
+            assertFalse(PathGuard.isCheckout(link));
+            assertThrows(IllegalArgumentException.class, () -> PathGuard.resolve(root, Path.of("linked")));
+        } finally {
+            Files.deleteIfExists(link);
+        }
     }
 }

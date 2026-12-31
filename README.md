@@ -10,6 +10,32 @@ In a [five-repository benchmark](benchmarks/README.md) covering 1,757 trials, Gi
 
 ## Run locally
 
+### Open the dashboard
+
+On Windows x64, use PowerShell with JDK 21, Maven 3.9, Git, Node.js 22.12+ or 24, npm and Windows `tar.exe`. From the repository root, run the native launcher.
+
+```powershell
+.\scripts\gitimpact.ps1 start
+```
+
+The first start builds the app, generates the example checkout and downloads a checksum-pinned [PostgreSQL 16.16 Windows package](https://repo.maven.apache.org/maven2/io/zonky/test/postgres/embedded-postgres-binaries-windows-amd64/16.16.0/). It starts a private database on `127.0.0.1:55432` and serves the dashboard and API together on port 8080. It requires no container runtime, administrator login or Windows service. Later starts reuse the build and database.
+
+Open [GitImpact](http://127.0.0.1:8080/). Choose **Import repository → demo → Import snapshot** on the first visit. Expand a suggestion to inspect the supporting commits. Select `UserService.java` too and choose **Analyze impact** to see why only one suggestion remains.
+
+| From the project root | Result |
+| --- | --- |
+| `.\scripts\gitimpact.ps1 status` | Check the server, database and current snapshot |
+| `.\scripts\gitimpact.ps1 stop` | Stop this project's processes while keeping the data |
+| `.\scripts\gitimpact.ps1 start -Build` | After stopping, rebuild and verify the app after source changes |
+
+Put trusted checkouts inside `.gitimpact-local` or set `$env:GITIMPACT_IMPORT_ROOT` before starting. Import by relative directory. **Refresh** reimports HEAD. The dashboard stores a single snapshot and analyzes the files you select. The CLI reads the Git index. Keep the ignored `.gitimpact-runtime` directory private. Its credentials are encrypted for your Windows account.
+
+### Package the Windows app
+
+After verifying the server JARs and the web build, use `.\scripts\package-windows.ps1` to create `target/release/GitImpact-windows-x64.zip` and its SHA-256 checksum. Copy both outputs elsewhere if you need to retain them across a Maven clean. The ZIP includes the launcher, application JARs, built frontend, example generator and benchmark CSV. It excludes your local repositories, credentials and database. Follow [the Windows guide](docs/WINDOWS.md) in the extracted copy.
+
+### Build the CLI
+
 Use JDK 21, Maven 3.9 and Git. Run these commands from the GitImpact root in PowerShell. On macOS or Linux, use `mvn` in place of `mvn.cmd`. The first build downloads dependencies from Maven Central.
 
 ```powershell
@@ -19,7 +45,7 @@ java -jar cli/target/gitimpact.jar check --help
 
 `verify` runs unit tests, packages the executable JAR and exercises it in separate JVMs against temporary Git repositories. For a quick rebuild without the packaged integration tests, use `mvn.cmd package`.
 
-### Open the dashboard
+### Optional Compose setup
 
 After the Maven build above, start Docker Desktop. Use Node.js 22.12+ or 24 and npm. Run the following from the project root.
 
@@ -33,9 +59,7 @@ npm.cmd --prefix web run build
 docker compose up -d --build --wait
 ```
 
-Open [GitImpact on localhost](http://127.0.0.1:8080/). Allow a few seconds for Spring Boot to finish starting. Choose **Import repository → demo → Import snapshot**. The demo opens with the controller selected and real commit evidence expanded. Add `UserService.java` and choose **Analyze impact** to see how the result changes.
-
-For another project, place a trusted, standalone Git checkout below `.gitimpact-local` or set `$env:GITIMPACT_IMPORT_ROOT` to a dedicated parent directory before starting Compose. Import using a relative folder name. **Refresh** reimports HEAD. The dashboard retains one snapshot in PostgreSQL. It analyzes the files you select, while the CLI reads the index.
+The native and Compose modes use separate databases and share dashboard port 8080. Stop the native launcher before using Compose. The [dashboard walkthrough](#open-the-dashboard) applies to either mode.
 
 Use `docker compose stop` to stop both services and `docker compose up -d` to restart them. Rebuild the JAR, frontend and Compose image after source changes. See the [demo and test guide](docs/DEMO.md) and [troubleshooting](docs/TROUBLESHOOTING.md).
 
